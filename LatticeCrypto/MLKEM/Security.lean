@@ -58,11 +58,25 @@ The bound is about `romKEM`, not about the standard with its concrete primitives
   seed-expansion problems `keygenExpansion` and `encExpansion`, are assumed hard; nothing here
   relates them to the uniform-matrix Module-LWE problems or to properties of SHAKE.
 
+## Scope
+
+* The results are in the classical random oracle model. An adversary with quantum
+  (superposition) access to `G` is not covered.
+* The scheme is FIPS 203 ML-KEM, not round-3 Kyber. Round-3 Kyber first replaces the message by
+  `H′(μ)` and derives the key as `H(K̄, H′(c))`; romKEM does neither, so the nested-random-oracle
+  barrier that the anonymity paper describes for that variant (Section L, Fig. 19) does not arise
+  here.
+* IND-CCA does not imply anonymity, ciphertext collision-freeness or robustness, and none of these
+  is proved here. romKEM is not robust in the rejection sense: decapsulation of an invalid
+  ciphertext returns `J(z ‖ c)` rather than a rejection symbol.
+
 ## References
 
 - NIST FIPS 203, Section 3.2 (security properties)
 - HHK17: A Modular Analysis of the Fujisaki-Okamoto Transformation (TCC 2017)
 - CRYSTALS-KYBER (TCHES 2018), Section 3 (security analysis)
+- K. Xagawa, *Anonymity of NIST PQC Round 3 KEMs* (EUROCRYPT 2022), Section L and Fig. 19, for the
+  round-3 Kyber construction and its quantum-proof obstacles.
 -/
 
 @[expose] public section
