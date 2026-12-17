@@ -95,6 +95,8 @@ public import VCVio.CryptoFoundations.Fischlin.KnowledgeSoundness.Potential
 public import VCVio.CryptoFoundations.FujisakiOkamoto
 public import VCVio.CryptoFoundations.FujisakiOkamoto.Composed
 public import VCVio.CryptoFoundations.FujisakiOkamoto.Defs
+public import VCVio.CryptoFoundations.FujisakiOkamoto.OWToIND
+public import VCVio.CryptoFoundations.FujisakiOkamoto.SingleRO
 public import VCVio.CryptoFoundations.FujisakiOkamoto.TTransform
 public import VCVio.CryptoFoundations.FujisakiOkamoto.TTransformBound
 public import VCVio.CryptoFoundations.FujisakiOkamoto.TTransformHop
