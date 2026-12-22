@@ -52,11 +52,16 @@ hypothesis and does not.
 
 The bound is about `romKEM`, not about the standard with its concrete primitives:
 
-* `G` is SHA3-512 in FIPS 203; here it is a random oracle;
+* `G` is SHA3-512 in FIPS 203; here its use in encapsulation and decapsulation is a random
+  oracle, while key generation still derives `(ρ, σ)` with the concrete function `prims.gKeygen`;
 * `J` is SHAKE256 in FIPS 203; here it is assumed to be a PRF (`prfJ`);
 * the seeded Module-LWE problems `mlkemMLWEKeysSeeded` and `mlkemMLWEEncSeeded`, and the
   seed-expansion problems `keygenExpansion` and `encExpansion`, are assumed hard; nothing here
-  relates them to the uniform-matrix Module-LWE problems or to properties of SHAKE.
+  relates them to the uniform-matrix Module-LWE problems or to properties of SHAKE;
+* `romPrfReduction` draws the tables `Message → Coins` and `Message → SharedSecret` of the two
+  hash oracles in full before it runs the adversary. Each table has `2²⁵⁶` entries, so the
+  reduction is not an efficient program, and no lazily sampling reduction with the same advantage
+  is stated here.
 
 ## Scope
 
@@ -100,6 +105,34 @@ def prfJ : PRFScheme Seed32 (KPKE.Ciphertext params encoding) SharedSecret where
   keygen := $ᵗ Seed32
   eval z c := prims.jReject z c.uEncoded c.vEncoded
 
+/-- The primitive bundle `prims` with `G(m ‖ h)` read from the table `g` of the random oracle
+of `romKEM`, which is indexed by `(h, m)` and returns `(r, K)`. -/
+def primsWithG (g : PublicKeyHash × Message → Coins × SharedSecret) :
+    Primitives params encoding :=
+  { prims with gEncaps := fun m h => (g (h, m)).swap }
+
+/-- `primsWithG` changes only `gEncaps`, which the table lemma reads. -/
+private theorem primsWithG_gEncaps (g : PublicKeyHash × Message → Coins × SharedSecret) :
+    (primsWithG params encoding prims g).gEncaps = fun m h => (g (h, m)).swap := rfl
+
+/-- `primsWithG` changes only `gEncaps`, which key generation never reads. -/
+private theorem keygenFromSeed_primsWithG (g : PublicKeyHash × Message → Coins × SharedSecret)
+    (d : Seed32) :
+    KPKE.keygenFromSeed ring encoding (primsWithG params encoding prims g) d =
+      KPKE.keygenFromSeed ring encoding prims d := rfl
+
+/-- `KPKE.encrypt` never reads `gEncaps`, so `primsWithG` does not change it. -/
+private theorem encrypt_primsWithG (g : PublicKeyHash × Message → Coins × SharedSecret)
+    (ek : KPKE.PublicKey params encoding) (msg : Message) (coins : Coins) :
+    KPKE.encrypt ring encoding (primsWithG params encoding prims g) ek msg coins =
+      KPKE.encrypt ring encoding prims ek msg coins := rfl
+
+/-- The encapsulation-key hash never reads `gEncaps`, so `primsWithG` does not change it. -/
+private theorem encapsulationKeyHash_primsWithG (g : PublicKeyHash × Message → Coins × SharedSecret)
+    (ek : KPKE.PublicKey params encoding) :
+    encapsulationKeyHash encoding (primsWithG params encoding prims g) ek =
+      encapsulationKeyHash encoding prims ek := rfl
+
 variable [DecidableEq encoding.EncodedU] [DecidableEq encoding.EncodedV]
 
 /-- **ML-KEM in the random oracle model.** The single-RO Fujisaki–Okamoto transform of K-PKE
@@ -109,12 +142,6 @@ noncomputable abbrev romKEM :=
   FujisakiOkamoto.singleRO (KPKE.asExplicitCoins params ring encoding prims)
     (encapsulationKeyHash encoding prims)
     (FujisakiOkamoto.implicitRejection (prfJ params encoding prims))
-
-/-- The primitive bundle `prims` with `G(m ‖ h)` read from the table `g` of the random oracle
-of `romKEM`, which is indexed by `(h, m)` and returns `(r, K)`. -/
-def primsWithG (g : PublicKeyHash × Message → Coins × SharedSecret) :
-    Primitives params encoding :=
-  { prims with gEncaps := fun m h => (g (h, m)).swap }
 
 /-- The oracles of `romKEM` answered from the fixed table `g` for `G`; uniform queries are
 forwarded to `ProbComp`. -/
@@ -158,33 +185,6 @@ private theorem simulateQ_romTable_query (g : PublicKeyHash × Message → Coins
   simp [romTableImpl, unifFwdAnswerImpl, QueryImpl.add_apply_inr, QueryImpl.liftTarget_apply,
     QueryImpl.ofFn_apply]
   rfl
-
-omit [DecidableEq encoding.EncodedU] [DecidableEq encoding.EncodedV] in
-/-- `primsWithG` changes only `gEncaps`, which the table lemma reads. -/
-private theorem primsWithG_gEncaps (g : PublicKeyHash × Message → Coins × SharedSecret) :
-    (primsWithG params encoding prims g).gEncaps = fun m h => (g (h, m)).swap := rfl
-
-omit [DecidableEq encoding.EncodedU] [DecidableEq encoding.EncodedV] in
-/-- `primsWithG` changes only `gEncaps`, which key generation never reads. -/
-private theorem keygenFromSeed_primsWithG (g : PublicKeyHash × Message → Coins × SharedSecret)
-    (d : Seed32) :
-    KPKE.keygenFromSeed ring encoding (primsWithG params encoding prims g) d =
-      KPKE.keygenFromSeed ring encoding prims d := rfl
-
-omit [DecidableEq encoding.EncodedU] [DecidableEq encoding.EncodedV] in
-/-- `KPKE.encrypt` never reads `gEncaps`, so `primsWithG` does not change it. -/
-private theorem encrypt_primsWithG (g : PublicKeyHash × Message → Coins × SharedSecret)
-    (ek : KPKE.PublicKey params encoding) (msg : Message) (coins : Coins) :
-    KPKE.encrypt ring encoding (primsWithG params encoding prims g) ek msg coins =
-      KPKE.encrypt ring encoding prims ek msg coins := rfl
-
-
-omit [DecidableEq encoding.EncodedU] [DecidableEq encoding.EncodedV] in
-/-- The encapsulation-key hash never reads `gEncaps`, so `primsWithG` does not change it. -/
-private theorem encapsulationKeyHash_primsWithG (g : PublicKeyHash × Message → Coins × SharedSecret)
-    (ek : KPKE.PublicKey params encoding) :
-    encapsulationKeyHash encoding (primsWithG params encoding prims g) ek =
-      encapsulationKeyHash encoding prims ek := rfl
 
 /-- Key generation of `romKEM` under the table `g` is ML-KEM key generation, with the secret key
 mapped by `romDecapsKey`. -/
