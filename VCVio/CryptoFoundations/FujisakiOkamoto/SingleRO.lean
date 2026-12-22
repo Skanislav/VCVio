@@ -304,6 +304,25 @@ theorem singleToTwo_run_bounds {α : Type} [DecidableEq PKHash] [DecidableEq M]
       (singleToTwoImpl_dec_step (M := M) (R := R) (K := K) (C := C) pstar) s).mono
       (le_of_eq (Nat.one_mul _))⟩
 
+/-- Phase-split query budgets of a single-RO IND-CCA adversary: at most `qH₁` hash and `qD₁`
+decapsulation queries before the challenge, and `qH₂` hash and `qD₂` decapsulation queries after
+it. Hash queries are the `IsHashQuery` summand and decapsulation queries the `IsDecQuery`
+summand. -/
+def singleRO_IND_CCA_MakesAtMostQueries
+    {pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C} {pkh : PK → PKHash}
+    {policy : RejectionPolicy K C}
+    [DecidableEq PKHash] [DecidableEq M] [DecidableEq C]
+    [SampleableType M] [SampleableType R] [SampleableType K]
+    (adv : (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh policy).IND_CCA_Adversary)
+    (qH₁ qD₁ qH₂ qD₂ : ℕ) : Prop :=
+  (∀ pk, (adv.preChallenge pk).IsQueryBoundP IsHashQuery qH₁ ∧
+      (adv.preChallenge pk).IsQueryBoundP IsDecQuery qD₁) ∧
+    (∀ st cStar k, (adv.postChallenge st cStar k).IsQueryBoundP IsHashQuery qH₂ ∧
+      (adv.postChallenge st cStar k).IsQueryBoundP IsDecQuery qD₂)
+
+-- The name extends `IND_CCA_MakesAtMostQueries`, the two-RO budget it restates.
+attribute [nolint defsWithUnderscore] singleRO_IND_CCA_MakesAtMostQueries
+
 /-- The translated adversary makes at most `2 * qH` two-RO hash queries before and after the
 challenge, since a forwarded single-RO query costs one coin query and one key query. -/
 theorem singleToTwoRO_makesAtMostQueries
@@ -313,11 +332,7 @@ theorem singleToTwoRO_makesAtMostQueries
     [SampleableType M] [SampleableType R] [SampleableType K]
     (adv : (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh policy).IND_CCA_Adversary)
     {qH₁ qD₁ qH₂ qD₂ : ℕ}
-    (hq : (∀ pk, (adv.preChallenge pk).IsQueryBoundP IsHashQuery qH₁ ∧
-        (adv.preChallenge pk).IsQueryBoundP IsDecQuery qD₁) ∧
-      (∀ st cStar k, (adv.postChallenge st cStar k).IsQueryBoundP
-          IsHashQuery qH₂ ∧
-        (adv.postChallenge st cStar k).IsQueryBoundP IsDecQuery qD₂)) :
+    (hq : singleRO_IND_CCA_MakesAtMostQueries adv qH₁ qD₁ qH₂ qD₂) :
     (∀ pk, ((singleToTwoRO pke pkh policy adv).preChallenge pk).IsQueryBoundP
         IsHashQuery (2 * qH₁) ∧
       ((singleToTwoRO pke pkh policy adv).preChallenge pk).IsQueryBoundP
@@ -326,6 +341,7 @@ theorem singleToTwoRO_makesAtMostQueries
         IsHashQuery (2 * qH₂) ∧
       ((singleToTwoRO pke pkh policy adv).postChallenge st cStar k).IsQueryBoundP
         IsDecQuery qD₂) := by
+  unfold singleRO_IND_CCA_MakesAtMostQueries at hq
   refine ⟨fun pk => ?_, fun ⟨cache, pstar, st⟩ cStar k => ?_⟩
   · obtain ⟨h1, h2⟩ := singleToTwo_run_bounds (pkh pk) (adv.preChallenge pk) ∅
       (hq.1 pk).1 (hq.1 pk).2
@@ -337,6 +353,34 @@ theorem singleToTwoRO_makesAtMostQueries
     refine ⟨IsQueryBoundP.mono (isQueryBoundP_bind (m := 0) h1 ?_) (le_of_eq (Nat.add_zero _)),
       IsQueryBoundP.mono (isQueryBoundP_bind (m := 0) h2 ?_) (le_of_eq (Nat.add_zero _))⟩ <;>
       (intro x _; obtain ⟨_, _⟩ := x; exact isQueryBoundP_pure _ _ _)
+
+/-- The translated adversary of `singleToTwoRO` for the implicit-rejection policy
+`implicitRejection prf` makes at most `2 * qH₁` and `2 * qH₂` two-RO hash queries, with the same
+decapsulation budgets. Its conclusion is the budget predicate of
+`UTransformSecurity.IND_CCA_Advantage_le`, so the composed FO bound takes it directly. -/
+theorem singleToTwoRO_IND_CCA_MakesAtMostQueries {KPRF : Type}
+    (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C)
+    (pkh : PK → PKHash) {prf : PRFScheme KPRF C K}
+    [DecidableEq PKHash] [DecidableEq M] [DecidableEq C]
+    [SampleableType M] [SampleableType R] [SampleableType K]
+    (adv : (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh
+      (implicitRejection prf)).IND_CCA_Adversary)
+    {qH₁ qD₁ qH₂ qD₂ : ℕ}
+    (hq : singleRO_IND_CCA_MakesAtMostQueries adv qH₁ qD₁ qH₂ qD₂) :
+    UTransformSecurity.IND_CCA_MakesAtMostQueries (pke := pke) (prf := prf)
+      (singleToTwoRO pke pkh (implicitRejection prf) adv) (2 * qH₁) qD₁ (2 * qH₂) qD₂ := by
+  obtain ⟨h₁, h₂⟩ := singleToTwoRO_makesAtMostQueries pke pkh (implicitRejection prf) adv hq
+  classical
+  unfold UTransformSecurity.IND_CCA_MakesAtMostQueries
+  refine ⟨fun pk => ⟨?_, ?_⟩, fun st cStar k => ⟨?_, ?_⟩⟩
+  · exact (isQueryBoundP_congr_pred fun t => by
+      rcases t with (_ | _) | _ <;> simp [IsHashQuery]).mp (h₁ pk).1
+  · exact (isQueryBoundP_congr_pred fun t => by
+      rcases t with (_ | _) | _ <;> simp [IsDecQuery]).mp (h₁ pk).2
+  · exact (isQueryBoundP_congr_pred fun t => by
+      rcases t with (_ | _) | _ <;> simp [IsHashQuery]).mp (h₂ st cStar k).1
+  · exact (isQueryBoundP_congr_pred fun t => by
+      rcases t with (_ | _) | _ <;> simp [IsDecQuery]).mp (h₂ st cStar k).2
 
 /-! ## Exactness of the translation
 
