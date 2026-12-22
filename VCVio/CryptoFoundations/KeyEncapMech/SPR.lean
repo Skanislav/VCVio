@@ -31,6 +31,8 @@ sampling commutes with the stateful oracle.
 
 * P. Grubbs, V. Maram and K. G. Paterson, *Anonymous, Robust Post-quantum Public Key Encryption*,
   EUROCRYPT 2022. DOI 10.1007/978-3-031-07082-2_15.
+* K. Xagawa, *Anonymity of NIST PQC Round 3 KEMs*, EUROCRYPT 2022, for strong pseudorandomness
+  (SPR-CCA) and its use to prove anonymity.
 -/
 
 public section
