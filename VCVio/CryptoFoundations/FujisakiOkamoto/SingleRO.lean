@@ -44,6 +44,7 @@ adversary state.
 public section
 
 open OracleComp OracleSpec ENNReal
+open ProbCompRuntime (withStateOracle_liftM_run)
 
 namespace FujisakiOkamoto
 
@@ -400,6 +401,7 @@ theorem singleToTwoRO_IND_CCA_MakesAtMostQueries {KPRF : Type}
 decapsulation queries before the challenge, and `qH₂` hash and `qD₂` decapsulation queries after
 it. Hash queries are the `IsHashQuery` summand and decapsulation queries, under either key, the
 `IsDecQuery` summand. -/
+@[expose]
 def singleRO_ANO_CCA_MakesAtMostQueries
     {pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C} {pkh : PK → PKHash}
     {policy : RejectionPolicy K C}
@@ -765,14 +767,6 @@ private theorem twoROEagerImpl_evalDistEq_twoROLazyImpl {α : Type}
         exact ih r s
     · simp only [twoROEagerImpl_run_key]
       exact EvalDistEq.bind_right _ fun u => ih u.1 u.2
-
-/-- A `ProbComp` computation run through a state-oracle handler samples and keeps the state. -/
-private lemma withStateOracle_liftM_run {ι : Type} {hashSpec : OracleSpec ι} {σ α : Type}
-    (impl : QueryImpl hashSpec (StateT σ ProbComp)) (pc : ProbComp α) (s : σ) :
-    (simulateQ ((QueryImpl.ofLift unifSpec ProbComp).liftTarget (StateT σ ProbComp) + impl)
-      (liftM pc : OracleComp (unifSpec + hashSpec) α)).run s = (·, s) <$> pc := by
-  rw [← liftComp_eq_liftM, QueryImpl.simulateQ_add_liftComp_left, simulateQ_liftTarget]
-  simp
 
 private lemma twoROEagerImpl_liftM_run {α : Type}
     (dec : C → OracleComp (TwoROSpec M R K) (Option K)) (pc : ProbComp α)

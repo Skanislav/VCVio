@@ -38,10 +38,16 @@ The proof is a chain of Boolean distances:
 6. in the ideal PR-CPA experiment of `hitDistinguisher adv` the message is independent of the run,
    which logs at most `qH₁ + qH₂` messages.
 
+The reductions `prfPhaseReduction`, `hitDistinguisher` and `outDistinguisher` draw a hash table
+indexed by `M` in full before they run the adversary, so they are efficient programs only when
+`M` is small.
+
 ## References
 
 * P. Grubbs, V. Maram and K. G. Paterson, *Anonymous, Robust Post-quantum Public Key Encryption*,
   EUROCRYPT 2022. DOI 10.1007/978-3-031-07082-2_15.
+* K. Xagawa, *Anonymity of NIST PQC Round 3 KEMs*, EUROCRYPT 2022, for strong pseudorandomness
+  (SPR-CCA) of Fujisaki–Okamoto KEMs.
 -/
 
 public section
@@ -60,6 +66,7 @@ variable {M PK SK R C KPRF K : Type}
 
 /-- The oracles of `uKEM pke prf` forwarded to themselves, except that a decapsulation query on
 `cStar` returns `none` without a query. -/
+@[expose]
 noncomputable def refuseImpl (cStar : C) :
     QueryImpl (IND_CCA_oracleSpec (uKEM pke prf))
       (OracleComp (IND_CCA_oracleSpec (uKEM pke prf))) :=
@@ -85,13 +92,15 @@ lemma refuseImpl_apply_inr (cStar c : C) :
   rfl
 
 /-- A `ProbComp` computation lifted into the IND-CCA oracle world of `uKEM pke prf`. -/
-private noncomputable def liftCCA {α : Type} (x : ProbComp α) :
+@[expose]
+noncomputable def liftCCA {α : Type} (x : ProbComp α) :
     OracleComp (IND_CCA_oracleSpec (uKEM pke prf)) α :=
   (liftM x : OracleComp (uSpec M R K + (C →ₒ Option K)) α)
 
 /-- The hybrid SPR-CCA experiment of `adv` as one phase: the pre-challenge phase, then an honest
 ciphertext `encrypt pk msg (G msg)` of a uniform message with a coin query, a uniform key, and the
 post-challenge phase with decapsulation refusing the ciphertext. -/
+@[expose]
 noncomputable def hybridPhase (adv : IND_CCA_Adversary (uKEM pke prf)) : Phase pke prf Bool :=
   fun pk => do
     let st ← adv.preChallenge pk
@@ -104,6 +113,7 @@ noncomputable def hybridPhase (adv : IND_CCA_Adversary (uKEM pke prf)) : Phase p
 /-- The ideal SPR-CCA experiment of `adv` as one phase: the pre-challenge phase, then a simulated
 ciphertext from `sim`, a uniform key, and the post-challenge phase with decapsulation refusing the
 ciphertext. -/
+@[expose]
 noncomputable def idealPhase (sim : ProbComp C) (adv : IND_CCA_Adversary (uKEM pke prf)) :
     Phase pke prf Bool :=
   fun pk => do
