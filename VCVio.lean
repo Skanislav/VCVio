@@ -256,6 +256,7 @@ public import VCVio.CryptoFoundations.IncomparableEncoding.TargetSum
 public import VCVio.CryptoFoundations.IncomparableEncoding.Winternitz
 public import VCVio.CryptoFoundations.KeyEncapMech
 public import VCVio.CryptoFoundations.KeyEncapMech.ANO
+public import VCVio.CryptoFoundations.KeyEncapMech.SPR
 public import VCVio.CryptoFoundations.LeftOrRight
 public import VCVio.CryptoFoundations.MacAlg
 public import VCVio.CryptoFoundations.MerkleTree.Addressed.Basic
@@ -377,6 +378,7 @@ public import VCVio.CryptoFoundations.Rewinding.ThresholdWeights
 public import VCVio.CryptoFoundations.RoundByRound
 public import VCVio.CryptoFoundations.SecExp
 public import VCVio.CryptoFoundations.SecExp.Measure
+public import VCVio.CryptoFoundations.SecExp.StateOracle
 public import VCVio.CryptoFoundations.SeededFork
 public import VCVio.CryptoFoundations.SigmaProtocol
 public import VCVio.CryptoFoundations.SigmaProtocol.ChallengeRestriction

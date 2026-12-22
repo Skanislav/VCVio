@@ -23,6 +23,7 @@ public import VCVioTest.CryptoFoundations.FiatShamirWithAbortInstance
 public import VCVioTest.CryptoFoundations.FujisakiOkamotoOneWay
 public import VCVioTest.CryptoFoundations.FujisakiOkamotoTTransform
 public import VCVioTest.CryptoFoundations.KEMAno
+public import VCVioTest.CryptoFoundations.KEMSpr
 public import VCVioTest.CryptoFoundations.KeyedHashCovering
 public import VCVioTest.CryptoFoundations.LeftOrRight
 public import VCVioTest.CryptoFoundations.MerkleTreeCacheRefinement
