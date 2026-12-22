@@ -6,6 +6,7 @@ Authors: Skas
 
 module
 public import VCVio.CryptoFoundations.FujisakiOkamoto.Composed
+public import VCVio.CryptoFoundations.KeyEncapMech.SPR
 
 /-!
 # Single-RO versus two-RO Fujisaki-Okamoto IND-CCA
@@ -24,13 +25,20 @@ adversary state.
 
 * `FujisakiOkamoto.singleToTwoHash`, `singleToTwoImpl`: the query handlers of the translation.
 * `FujisakiOkamoto.singleToTwoRO`: the translated two-RO IND-CCA adversary.
+* `FujisakiOkamoto.singleRO_ANO_CCA_MakesAtMostQueries`: phase-split hash and decapsulation
+  budgets of a single-RO ANO-CCA adversary.
 
 ## Main statements
 
 * `FujisakiOkamoto.singleToTwoRO_makesAtMostQueries`: the translated adversary makes at most
   twice its single-RO hash budget of two-RO hash queries, and the same decapsulation budget.
+* `FujisakiOkamoto.toSPR_CCA_singleRO_makesAtMostQueries`: the SPR-CCA lifts
+  `ANO_CCA_Adversary.toSPR_CCA` of a single-RO ANO-CCA adversary keep its decapsulation budgets
+  and make at most two extra hash queries per decapsulation query.
 * `FujisakiOkamoto.singleRO_IND_CCA_Advantage_eq`: the single-RO IND-CCA advantage equals the
   two-RO IND-CCA advantage of `singleToTwoRO pkh adv`.
+* `FujisakiOkamoto.singleRO_SPR_CCA_Advantage_eq`: the same equality for the SPR-CCA advantage,
+  against any ciphertext simulator.
 -/
 
 public section
@@ -385,6 +393,211 @@ theorem singleToTwoRO_IND_CCA_MakesAtMostQueries {KPRF : Type}
       rcases t with (_ | _) | _ <;> simp [IsHashQuery]).mp (h₂ st cStar k).1
   · exact (isQueryBoundP_congr_pred fun t => by
       rcases t with (_ | _) | _ <;> simp [IsDecQuery]).mp (h₂ st cStar k).2
+
+/-! ## Query budgets of the anonymity lifts -/
+
+/-- Phase-split query budgets of a single-RO ANO-CCA adversary: at most `qH₁` hash and `qD₁`
+decapsulation queries before the challenge, and `qH₂` hash and `qD₂` decapsulation queries after
+it. Hash queries are the `IsHashQuery` summand and decapsulation queries, under either key, the
+`IsDecQuery` summand. -/
+def singleRO_ANO_CCA_MakesAtMostQueries
+    {pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C} {pkh : PK → PKHash}
+    {policy : RejectionPolicy K C}
+    [DecidableEq PKHash] [DecidableEq M] [DecidableEq C]
+    [SampleableType M] [SampleableType R] [SampleableType K]
+    (adv : (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh policy).ANO_CCA_Adversary)
+    (qH₁ qD₁ qH₂ qD₂ : ℕ) : Prop :=
+  (∀ pk0 pk1, (adv.preChallenge pk0 pk1).IsQueryBoundP IsHashQuery qH₁ ∧
+      (adv.preChallenge pk0 pk1).IsQueryBoundP IsDecQuery qD₁) ∧
+    (∀ st cStar k, (adv.postChallenge st cStar k).IsQueryBoundP IsHashQuery qH₂ ∧
+      (adv.postChallenge st cStar k).IsQueryBoundP IsDecQuery qD₂)
+
+-- The name mirrors `singleRO_IND_CCA_MakesAtMostQueries`, the IND-CCA budget it extends.
+attribute [nolint defsWithUnderscore] singleRO_ANO_CCA_MakesAtMostQueries
+
+/-- Two-weight transfer through a stateless handler: when each step makes at most `a` target
+`q`-queries for a source `p₁`-query and at most `b` for a source `p₂`-query, a program with at
+most `n₁` `p₁`-queries and `n₂` `p₂`-queries is simulated with at most `a * n₁ + b * n₂`
+`q`-queries. -/
+private theorem isQueryBoundP_simulateQ_two_weights {ι ι' : Type} {spec : OracleSpec ι}
+    {spec' : OracleSpec ι'} {α : Type} {p₁ p₂ : ι → Prop} [DecidablePred p₁]
+    [DecidablePred p₂] {q : ι' → Prop} [DecidablePred q] {a b : ℕ}
+    {impl : QueryImpl spec (OracleComp spec')}
+    (hstep : ∀ t, IsQueryBoundP (impl t) q ((if p₁ t then a else 0) + if p₂ t then b else 0))
+    {oa : OracleComp spec α} {n₁ n₂ : ℕ} (h₁ : IsQueryBoundP oa p₁ n₁)
+    (h₂ : IsQueryBoundP oa p₂ n₂) :
+    IsQueryBoundP (simulateQ impl oa) q (a * n₁ + b * n₂) := by
+  induction oa using OracleComp.inductionOn generalizing n₁ n₂ with
+  | pure x => simp
+  | query_bind t k ih =>
+    rw [isQueryBoundP_query_bind_iff] at h₁ h₂
+    rw [simulateQ_bind, simulateQ_spec_query]
+    refine (isQueryBoundP_bind (hstep t) fun u _ => ih u (h₁.2 u) (h₂.2 u)).mono ?_
+    have key : ∀ (P : Prop) [Decidable P] (c n : ℕ), (¬ P ∨ 0 < n) →
+        (if P then c else 0) + c * (if P then n - 1 else n) ≤ c * n := by
+      intro P _ c n hn
+      by_cases hP : P
+      · have hn' := hn.resolve_left (not_not.2 hP)
+        obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+        simp only [hP, ite_true, Nat.add_sub_cancel, Nat.mul_succ]
+        omega
+      · simp [hP]
+    have k₁ := key (p₁ t) a n₁ h₁.1
+    have k₂ := key (p₂ t) b n₂ h₂.1
+    omega
+
+/-- The query capability of the single-RO IND-CCA oracle world answers a single-RO query `t`
+with the query `.inl t`. -/
+private lemma toQueryImpl_singleRO_apply (t : (singleROOracleSpec PKHash M R K).Domain) :
+    HasQuery.toQueryImpl (spec := singleROOracleSpec PKHash M R K)
+      (m := OracleComp (singleROOracleSpec PKHash M R K + (C →ₒ Option K))) t =
+    liftM ((singleROOracleSpec PKHash M R K + (C →ₒ Option K)).query (.inl t)) := rfl
+
+/-- A single-RO computation lifted into the single-RO IND-CCA oracle world keeps its hash-query
+count and makes no decapsulation query. -/
+private theorem isQueryBoundP_simulateQ_toQueryImpl_singleRO {α : Type}
+    (oa : OracleComp (singleROOracleSpec PKHash M R K) α) {n : ℕ}
+    (h : IsQueryBoundP oa (fun t => t.isRight) n) :
+    IsQueryBoundP (simulateQ (HasQuery.toQueryImpl (spec := singleROOracleSpec PKHash M R K)
+        (m := OracleComp (singleROOracleSpec PKHash M R K + (C →ₒ Option K)))) oa)
+        IsHashQuery n ∧
+      IsQueryBoundP (simulateQ (HasQuery.toQueryImpl (spec := singleROOracleSpec PKHash M R K)
+        (m := OracleComp (singleROOracleSpec PKHash M R K + (C →ₒ Option K)))) oa)
+        IsDecQuery 0 := by
+  refine ⟨h.simulateQ_of_step (fun t ht => ?_) (fun t ht => ?_),
+    isQueryBoundP_simulateQ_zero _ fun t => ?_⟩
+  · rw [toQueryImpl_singleRO_apply, isQueryBoundP_query_iff]
+    exact fun _ => Nat.one_pos
+  · rw [toQueryImpl_singleRO_apply, isQueryBoundP_query_iff]
+    rcases t with _ | _ <;> simp_all [IsHashQuery]
+  · rw [toQueryImpl_singleRO_apply, isQueryBoundP_query_iff]
+    simp [IsDecQuery]
+
+section anoBudget
+
+variable [DecidableEq PKHash] [DecidableEq M] [DecidableEq C]
+  [SampleableType M] [SampleableType R] [SampleableType K]
+
+/-- Single-RO key generation makes no hash query. -/
+private theorem isQueryBoundP_keygen_singleRO
+    (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C) (pkh : PK → PKHash)
+    (policy : RejectionPolicy K C) :
+    IsQueryBoundP (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh policy).keygen
+      (fun t => t.isRight) 0 := by
+  simp only [singleRO, scheme]
+  refine isQueryBoundP_bind_zero _ _ (isQueryBoundP_liftM_isRight _) fun x => ?_
+  exact isQueryBoundP_bind_zero _ _ (isQueryBoundP_liftM_isRight _) fun _ => trivial
+
+/-- Single-RO decapsulation makes at most two hash queries: one for the coins of the decrypted
+message and, when re-encryption succeeds, one for its key. -/
+private theorem isQueryBoundP_decaps_singleRO
+    (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C) (pkh : PK → PKHash)
+    (policy : RejectionPolicy K C) (sk : (PK × SK) × policy.FallbackState) (c : C) :
+    IsQueryBoundP ((singleRO (M := M) (C := C) (R := R) (K := K) pke pkh policy).decaps sk c)
+      (fun t => t.isRight) 2 := by
+  obtain ⟨⟨pk, sk⟩, fb⟩ := sk
+  simp only [singleRO, scheme, singleROVariant, HasQuery.instOfMonadLift_query]
+  rcases pke.decrypt sk c with _ | msg
+  · trivial
+  · simp only [bind_assoc, pure_bind]
+    refine isQueryBoundP_bind (n := 1) (m := 1) ?_ fun out _ => ?_
+    · exact (isQueryBoundP_query_iff (spec := singleROOracleSpec PKHash M R K) _
+        (.inr (pkh pk, msg)) 1).2 fun _ => Nat.one_pos
+    · split_ifs
+      · exact (isQueryBoundP_bind (n := 1) (m := 0)
+          ((isQueryBoundP_query_iff (spec := singleROOracleSpec PKHash M R K) _
+            (.inr (pkh pk, msg)) 1).2 fun _ => Nat.one_pos) fun _ _ => trivial)
+      · exact isQueryBoundP_pure _ _ _
+
+/-- A query of an ANO-CCA adversary, answered by `ANO_CCA_toSPRImpl`, costs at most one hash query
+when it is a hash query, at most two hash queries and one decapsulation query when it is a
+decapsulation query, and nothing otherwise. -/
+private theorem ANO_CCA_toSPRImpl_step
+    (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C) (pkh : PK → PKHash)
+    (policy : RejectionPolicy K C) (j : Bool) (sk' : (PK × SK) × policy.FallbackState)
+    (cStar : Option C)
+    (t : (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh
+      policy).ANO_CCA_oracleSpec.Domain) :
+    IsQueryBoundP ((singleRO pke pkh policy).ANO_CCA_toSPRImpl j sk' cStar t) IsHashQuery
+        ((if IsHashQuery t then 1 else 0) + if IsDecQuery t then 2 else 0) ∧
+      IsQueryBoundP ((singleRO pke pkh policy).ANO_CCA_toSPRImpl j sk' cStar t) IsDecQuery
+        (if IsDecQuery t then 1 else 0) := by
+  rcases t with t | ⟨b, c⟩
+  · rw [show (singleRO pke pkh policy).ANO_CCA_toSPRImpl j sk' cStar (Sum.inl t) =
+      (liftM ((singleROOracleSpec PKHash M R K + (C →ₒ Option K)).query (.inl t)) :
+        OracleComp (singleROOracleSpec PKHash M R K + (C →ₒ Option K)) _) from rfl]
+    refine ⟨(isQueryBoundP_query_iff _ _ _).2 ?_, (isQueryBoundP_query_iff _ _ _).2 ?_⟩ <;>
+      rcases t with _ | _ <;> simp [IsHashQuery, IsDecQuery]
+  · rw [show (singleRO pke pkh policy).ANO_CCA_toSPRImpl j sk' cStar (Sum.inr (b, c)) =
+      if b = j then (liftM ((singleROOracleSpec PKHash M R K + (C →ₒ Option K)).query (.inr c)) :
+        OracleComp (singleROOracleSpec PKHash M R K + (C →ₒ Option K)) _)
+      else if cStar = some c then pure none else
+        simulateQ (HasQuery.toQueryImpl (spec := singleROOracleSpec PKHash M R K)
+          (m := OracleComp (singleROOracleSpec PKHash M R K + (C →ₒ Option K))))
+          ((singleRO pke pkh policy).decaps sk' c) from rfl]
+    have hdec := isQueryBoundP_simulateQ_toQueryImpl_singleRO (C := C) _
+      (isQueryBoundP_decaps_singleRO pke pkh policy sk' c)
+    refine ⟨IsQueryBoundP.mono ?_ (show 2 ≤ _ by simp [IsHashQuery, IsDecQuery]),
+      IsQueryBoundP.mono ?_ (show 1 ≤ _ by simp [IsDecQuery])⟩ <;> split_ifs
+    · exact ((isQueryBoundP_query_iff _ _ 0).2 fun h => by
+        simp [IsHashQuery] at h).mono (Nat.zero_le _)
+    · exact isQueryBoundP_pure _ _ _
+    · exact hdec.1
+    · exact (isQueryBoundP_query_iff _ _ 1).2 fun _ => Nat.one_pos
+    · exact isQueryBoundP_pure _ _ _
+    · exact hdec.2.mono (Nat.zero_le _)
+
+/-- Both budgets of an ANO-CCA phase transfer through `ANO_CCA_toSPRImpl`: hash queries cost
+their count plus twice the decapsulation count, and decapsulation queries cost their count. -/
+private theorem ANO_CCA_toSPRImpl_run_bounds
+    (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C) (pkh : PK → PKHash)
+    (policy : RejectionPolicy K C) (j : Bool) (sk' : (PK × SK) × policy.FallbackState)
+    (cStar : Option C) {α : Type}
+    (oa : OracleComp (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh
+      policy).ANO_CCA_oracleSpec α) {qH qD : ℕ}
+    (hH : IsQueryBoundP oa IsHashQuery qH) (hD : IsQueryBoundP oa IsDecQuery qD) :
+    IsQueryBoundP (simulateQ ((singleRO (M := M) (C := C) (R := R) (K := K) pke pkh
+        policy).ANO_CCA_toSPRImpl j sk' cStar) oa) IsHashQuery (qH + 2 * qD) ∧
+      IsQueryBoundP (simulateQ ((singleRO (M := M) (C := C) (R := R) (K := K) pke pkh
+        policy).ANO_CCA_toSPRImpl j sk' cStar) oa) IsDecQuery qD := by
+  refine ⟨(isQueryBoundP_simulateQ_two_weights
+      (fun t => (ANO_CCA_toSPRImpl_step pke pkh policy j sk' cStar t).1) hH hD).mono (by omega),
+    hD.simulateQ_of_step (fun t ht => ?_) (fun t ht => ?_)⟩ <;>
+    simpa [ht] using (ANO_CCA_toSPRImpl_step pke pkh policy j sk' cStar t).2
+
+/-- The SPR-CCA lift `toSPR_CCA j` of a single-RO ANO-CCA adversary keeps its decapsulation
+budgets and adds two hash queries per decapsulation query: a decapsulation under the
+self-generated key makes at most two hash queries, and the self-generated key generation none. -/
+theorem toSPR_CCA_singleRO_makesAtMostQueries
+    {pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C} {pkh : PK → PKHash}
+    {policy : RejectionPolicy K C}
+    (adv : (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh policy).ANO_CCA_Adversary)
+    (j : Bool) {qH₁ qD₁ qH₂ qD₂ : ℕ}
+    (hq : singleRO_ANO_CCA_MakesAtMostQueries adv qH₁ qD₁ qH₂ qD₂) :
+    singleRO_IND_CCA_MakesAtMostQueries (adv.toSPR_CCA j) (qH₁ + 2 * qD₁) qD₁
+      (qH₂ + 2 * qD₂) qD₂ := by
+  obtain ⟨hpre, hpost⟩ := hq
+  refine ⟨fun pk => ?_, fun st cStar k => ?_⟩
+  · obtain ⟨hk₁, hk₂⟩ := isQueryBoundP_simulateQ_toQueryImpl_singleRO (C := C)
+      _ (isQueryBoundP_keygen_singleRO pke pkh policy)
+    simp only [KEMScheme.ANO_CCA_Adversary.toSPR_CCA]
+    refine ⟨(isQueryBoundP_bind hk₁ fun x _ => ?_).mono (le_of_eq (Nat.zero_add _)),
+      (isQueryBoundP_bind hk₂ fun x _ => ?_).mono (le_of_eq (Nat.zero_add _))⟩ <;>
+      obtain ⟨pk', sk'⟩ := x
+    · obtain ⟨h₁, -⟩ := ANO_CCA_toSPRImpl_run_bounds pke pkh policy j sk' none _
+        (hpre (if j then pk' else pk) (if j then pk else pk')).1
+        (hpre (if j then pk' else pk) (if j then pk else pk')).2
+      exact (isQueryBoundP_bind h₁ fun _ _ => isQueryBoundP_pure _ _ 0).mono
+        (le_of_eq (Nat.add_zero _))
+    · obtain ⟨-, h₂⟩ := ANO_CCA_toSPRImpl_run_bounds pke pkh policy j sk' none _
+        (hpre (if j then pk' else pk) (if j then pk else pk')).1
+        (hpre (if j then pk' else pk) (if j then pk else pk')).2
+      exact (isQueryBoundP_bind h₂ fun _ _ => isQueryBoundP_pure _ _ 0).mono
+        (le_of_eq (Nat.add_zero _))
+  · exact ANO_CCA_toSPRImpl_run_bounds pke pkh policy j st.2 (some cStar) _
+      (hpost st.1 cStar k).1 (hpost st.1 cStar k).2
+
+end anoBudget
 
 /-! ## Exactness of the translation
 
@@ -1142,5 +1355,137 @@ theorem singleRO_IND_CCA_Advantage_eq
   simp only [StateT.run'_eq]
   exact ((game_evalDistEq pke pkh policy adv).symm.trans
     (twoROEagerImpl_evalDistEq_twoROLazyImpl _ _)).evalDist_eq
+
+
+/-! ### Strong pseudorandomness of the translation -/
+
+section sprCoupling
+
+variable [DecidableEq PKHash] [DecidableEq M] [SampleableType R] [SampleableType K]
+
+/-- **Real SPR-CCA coupling.** The real SPR-CCA experiment of the translated adversary in the eager
+two-RO world has the output distribution of the single-RO real SPR-CCA experiment. The stages are
+those of `game_evalDistEq` without the challenge bit and the random key. -/
+private theorem sprReal_evalDistEq [DecidableEq C] [SampleableType M]
+    (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C) (pkh : PK → PKHash)
+    (policy : RejectionPolicy K C)
+    (adv : (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh policy).IND_CCA_Adversary) :
+    Prod.fst <$> (simulateQ twoROEagerImpl (KEMScheme.SPR_CCA_RealExperiment
+      (singleToTwoRO pke pkh policy adv))).run (∅, ∅) =ᵈ
+    Prod.fst <$> (simulateQ singleROWorldImpl
+      (KEMScheme.SPR_CCA_RealExperiment adv)).run ∅ := by
+  simp only [KEMScheme.SPR_CCA_RealExperiment, singleToTwoRO, simulateQ_bind, StateT.run_bind,
+    map_bind]
+  refine Couples.bind_evalDistEq (Φ := fun z : (PK × (PK × SK) × policy.FallbackState) ×
+      UTransform.QueryCache M R M K => (z.1, mergeCache (pkh z.1.1) ∅ z.2))
+    (I := fun z => CachesSynced z.2 ∧ z.1.2.1.1 = z.1.1) ?_ fun z hz => ?_
+  · refine Couples.of_eq ?_ ?_
+    · simp [singleRO, UTransform, scheme, withStateOracle_liftM_run, mergeCache_empty]
+    · simp only [UTransform, scheme, Prod.mk.eta, bind_pure_comp, simulateQ_bind, simulateQ_map,
+        StateT.run_bind, withStateOracle_liftM_run, StateT.run_map, Functor.map_map,
+        bind_map_left, MonadAttach.support_bind, MonadAttach.mem_support, MonadAttach.support_map,
+        Set.mem_iUnion, Set.mem_image, exists_prop, Prod.exists, forall_exists_index, and_imp,
+        Prod.forall, Prod.mk.injEq]
+      intros
+      subst_vars
+      exact ⟨cachesSynced_empty, rfl⟩
+  · obtain ⟨⟨pk, ⟨⟨pk', sk⟩, fb⟩⟩, s⟩ := z
+    obtain ⟨hs, h⟩ := hz
+    dsimp only at hs h ⊢
+    subst h
+    erw [simulateQ_bind]
+    simp only [simulateQ_bind, simulateQ_pure, StateT.run_bind, StateT.run_pure, bind_assoc,
+      pure_bind]
+    rw [preChallengeImpl_singleRO, preChallengeImpl_twoRO]
+    refine Couples.bind_evalDistEq (phase_couples (pkh pk') _ _
+      (fun x c s hs => decaps_couples pke pkh policy pk' sk fb x c s hs)
+      (adv.preChallenge pk') ∅ s hs) fun w hw => ?_
+    refine Couples.bind_evalDistEq (encaps_couples pke pkh policy pk' w.1.2 w.2 hw)
+      fun e he => ?_
+    erw [simulateQ_bind]
+    simp only [simulateQ_bind, simulateQ_pure, StateT.run_bind, StateT.run_pure, map_bind,
+      map_pure]
+    rw [postChallengeImpl_singleRO, postChallengeImpl_twoRO]
+    conv_rhs => rw [map_eq_bind_pure_comp]
+    refine Couples.bind_evalDistEq (phase_couples (pkh pk') _ _
+      (fun x c s hs => postDecaps_couples pke pkh policy pk' sk fb e.1.1 x c s hs)
+      _ w.1.2 e.2 he) fun t ht => ?_
+    simp
+
+/-- **Ideal SPR-CCA coupling.** The ideal SPR-CCA experiment of the translated adversary in the
+eager two-RO world has the output distribution of the single-RO ideal SPR-CCA experiment. The
+simulated ciphertext and the uniform key are lifted sampling, which keeps the related states. -/
+private theorem sprIdeal_evalDistEq [DecidableEq C] [SampleableType M]
+    (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C) (pkh : PK → PKHash)
+    (policy : RejectionPolicy K C) (sim : ProbComp C)
+    (adv : (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh policy).IND_CCA_Adversary) :
+    Prod.fst <$> (simulateQ twoROEagerImpl (KEMScheme.SPR_CCA_IdealExperiment
+      UTransform.runtime sim (singleToTwoRO pke pkh policy adv))).run (∅, ∅) =ᵈ
+    Prod.fst <$> (simulateQ singleROWorldImpl
+      (KEMScheme.SPR_CCA_IdealExperiment singleRORuntime sim adv)).run ∅ := by
+  simp only [KEMScheme.SPR_CCA_IdealExperiment, singleToTwoRO, simulateQ_bind, StateT.run_bind,
+    map_bind]
+  refine Couples.bind_evalDistEq (Φ := fun z : (PK × (PK × SK) × policy.FallbackState) ×
+      UTransform.QueryCache M R M K => (z.1, mergeCache (pkh z.1.1) ∅ z.2))
+    (I := fun z => CachesSynced z.2 ∧ z.1.2.1.1 = z.1.1) ?_ fun z hz => ?_
+  · refine Couples.of_eq ?_ ?_
+    · simp [singleRO, UTransform, scheme, withStateOracle_liftM_run, mergeCache_empty]
+    · simp only [UTransform, scheme, Prod.mk.eta, bind_pure_comp, simulateQ_bind, simulateQ_map,
+        StateT.run_bind, withStateOracle_liftM_run, StateT.run_map, Functor.map_map,
+        bind_map_left, MonadAttach.support_bind, MonadAttach.mem_support, MonadAttach.support_map,
+        Set.mem_iUnion, Set.mem_image, exists_prop, Prod.exists, forall_exists_index, and_imp,
+        Prod.forall, Prod.mk.injEq]
+      intros
+      subst_vars
+      exact ⟨cachesSynced_empty, rfl⟩
+  · obtain ⟨⟨pk, ⟨⟨pk', sk⟩, fb⟩⟩, s⟩ := z
+    obtain ⟨hs, h⟩ := hz
+    dsimp only at hs h ⊢
+    subst h
+    erw [simulateQ_bind]
+    simp only [simulateQ_bind, simulateQ_pure, StateT.run_bind, StateT.run_pure, bind_assoc,
+      pure_bind]
+    rw [preChallengeImpl_singleRO, preChallengeImpl_twoRO]
+    refine Couples.bind_evalDistEq (phase_couples (pkh pk') _ _
+      (fun x c s hs => decaps_couples pke pkh policy pk' sk fb x c s hs)
+      (adv.preChallenge pk') ∅ s hs) fun w hw => ?_
+    simp only [liftProbComp_singleRO, liftProbComp_twoRO]
+    refine Couples.bind_evalDistEq (Couples.liftM (pkh pk') sim w.1.2 w.2 hw) fun v hv => ?_
+    refine Couples.bind_evalDistEq (Couples.liftM (pkh pk') ($ᵗ K) w.1.2 v.2 hv)
+      fun u hu => ?_
+    erw [simulateQ_bind]
+    simp only [simulateQ_bind, simulateQ_pure, StateT.run_bind, StateT.run_pure, map_bind,
+      map_pure]
+    rw [postChallengeImpl_singleRO, postChallengeImpl_twoRO]
+    conv_rhs => rw [map_eq_bind_pure_comp]
+    refine Couples.bind_evalDistEq (phase_couples (pkh pk') _ _
+      (fun x c s hs => postDecaps_couples pke pkh policy pk' sk fb v.1 x c s hs)
+      _ w.1.2 u.2 hu) fun t ht => ?_
+    simp
+
+end sprCoupling
+
+/-- For the identity key-derivation input, the single-RO SPR-CCA advantage against a simulator
+`sim` equals the two-RO SPR-CCA advantage of the translated adversary `singleToTwoRO pkh adv`
+against the same simulator. -/
+theorem singleRO_SPR_CCA_Advantage_eq
+    (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C)
+    (pkh : PK → PKHash) (policy : RejectionPolicy K C)
+    [DecidableEq PKHash] [DecidableEq M] [DecidableEq C]
+    [SampleableType M] [SampleableType R] [SampleableType K] (sim : ProbComp C)
+    (adv : (singleRO (M := M) (C := C) (R := R) (K := K) pke pkh policy).IND_CCA_Adversary) :
+    KEMScheme.SPR_CCA_Advantage (singleRORuntime (PKHash := PKHash)) sim adv =
+      KEMScheme.SPR_CCA_Advantage (UTransform.runtime (R := R) (KD := M) (K := K)) sim
+        (singleToTwoRO pke pkh policy adv) := by
+  unfold KEMScheme.SPR_CCA_Advantage
+  rw [singleRORuntime, UTransform.runtime, ProbCompRuntime.withStateOracle_evalDist,
+    ProbCompRuntime.withStateOracle_evalDist, ProbCompRuntime.withStateOracle_evalDist,
+    ProbCompRuntime.withStateOracle_evalDist]
+  simp only [StateT.run'_eq]
+  congr 1
+  · exact ((sprReal_evalDistEq pke pkh policy adv).symm.trans
+      (twoROEagerImpl_evalDistEq_twoROLazyImpl _ _)).evalDist_eq
+  · exact ((sprIdeal_evalDistEq pke pkh policy sim adv).symm.trans
+      (twoROEagerImpl_evalDistEq_twoROLazyImpl _ _)).evalDist_eq
 
 end FujisakiOkamoto

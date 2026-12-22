@@ -116,6 +116,8 @@ public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.LazyGames
 public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.Phase
 public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.QueryBound
 public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.Reductions
+public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.SPRSecurity
+public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.SecretKeyFree
 public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.Security
 public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.SimBad
 public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.SimDefs
