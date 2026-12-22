@@ -45,6 +45,10 @@ under.
   problems `mlkemMLWEKeysSeeded` and `mlkemMLWEEncSeeded` and the seed-expansion problems
   `keygenExpansion` and `encExpansion` are assumed hard. Every advantage in the bound is that of
   a named reduction of the adversary.
+* The PRF reductions and the PR-CPA distinguishers in `romSprBound` draw a hash table indexed by
+  `Message` in full before they run the adversary. Each table has `2²⁵⁶` entries, so these
+  reductions are not efficient programs, and no lazily sampling reduction with the same advantage
+  is stated here.
 * The game is the key-revealing `KEMScheme.ANO_CCA_Game`; robustness and collision-freeness of
   ciphertexts are not claimed.
 
@@ -52,6 +56,8 @@ under.
 
 * P. Grubbs, V. Maram and K. G. Paterson, *Anonymous, Robust Post-quantum Public Key Encryption*,
   EUROCRYPT 2022. DOI 10.1007/978-3-031-07082-2_15.
+* K. Xagawa, *Anonymity of NIST PQC Round 3 KEMs*, EUROCRYPT 2022, for strong pseudorandomness
+  (SPR-CCA) and the anonymity of ML-KEM's predecessor.
 * NIST FIPS 203.
 -/
 
@@ -69,6 +75,7 @@ variable {params : Params} {ring : NTTRingOps} {encoding : Encoding params}
 
 /-- The IND-CCA bound of `romKEM_IND_CCA_Advantage_le` for the adversary `adv` with phase-split
 budgets `qH₁`, `qD₁`, `qH₂`, `qD₂` and a `δ`-correct K-PKE. -/
+@[expose]
 noncomputable def romIndCcaBound (adv : (romKEM params ring encoding prims).IND_CCA_Adversary)
     (qH₁ qD₁ qH₂ qD₂ : ℕ) (δ : ℝ≥0∞) : ℝ≥0∞ :=
   2 * (prfJ params encoding prims).prfAdvantage (romPrfReduction adv) +
@@ -89,6 +96,7 @@ noncomputable def romIndCcaBound (adv : (romKEM params ring encoding prims).IND_
 `prfPhaseReduction` on the hybrid and ideal phases of `twoROAdversary adv`, a `δ` term and a
 guessing term at the doubled hash budgets, and the PR-CPA bounds `KPKE.prCpaBound` of the
 distinguishers `hitDistinguisher` and `outDistinguisher` of `twoROAdversary adv`. -/
+@[expose]
 noncomputable def romSprBound (adv : (romKEM params ring encoding prims).IND_CCA_Adversary)
     (qH₁ qD₁ qH₂ qD₂ : ℕ) (δ : ℝ≥0∞) : ℝ≥0∞ :=
   romIndCcaBound adv qH₁ qD₁ qH₂ qD₂ δ +
