@@ -27,5 +27,6 @@ public import LatticeCryptoTest.MLKEM.ACVPVectors
 public import LatticeCryptoTest.MLKEM.Helpers
 public import LatticeCryptoTest.MLKEM.SecurityINDCPA
 public import LatticeCryptoTest.MLKEM.SecurityMLWE
+public import LatticeCryptoTest.MLKEM.SecurityROM
 public import LatticeCryptoTest.Ring.CenteredRepr
 public import LatticeCryptoTest.Ring.VectorAPI
