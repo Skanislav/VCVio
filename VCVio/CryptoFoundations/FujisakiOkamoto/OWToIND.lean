@@ -3,8 +3,8 @@ Copyright (c) 2026 Skas. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Skas
 -/
-module
 
+module
 public import VCVio.CryptoFoundations.FujisakiOkamoto.Defs
 public import VCVio.CryptoFoundations.AsymmEncAlg.INDCPA.OneTime
 public import VCVio.OracleComp.EvalDist.Sum

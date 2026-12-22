@@ -13,7 +13,10 @@ public import VCVio.CryptoFoundations.FujisakiOkamoto.TTransformBound
 # Composed Fujisaki-Okamoto Transform
 
 This file exposes the composed two-RO Fujisaki-Okamoto transform together with a single-RO
-specialization for the `H(m)` branch.
+specialization for the `H(m)` branch. `FujisakiOkamoto.IND_CCA_Advantage_le` is the composed
+IND-CCA bound of the implicit-rejection transform: the bound of the U transform with its OW-PCVA
+term replaced by the OW-CPA advantage of `FujisakiOkamoto.indCcaOwCpaReduction` through the T
+transform.
 -/
 
 @[expose] public section
