@@ -25,7 +25,7 @@ coefficient `1`, the normalization of `boolBias`/`boolDist` in
 `ToMathlib/MeasureTheory/Measure/Bool.lean`.
 -/
 
-@[expose] public section
+public section
 
 open OracleComp OracleSpec ENNReal MeasureTheory
 
@@ -63,6 +63,7 @@ variable [SampleableType M] [SampleableType R] [DecidableEq M]
 /-- The one-time IND-CPA adversary obtained from an OW-CPA adversary. It chooses the challenge
 pair `(m₀, x)` of independent uniform messages and keeps `m₀` with the public key as its state.
 It returns `true` exactly when the OW-CPA adversary recovers `m₀` from the challenge ciphertext. -/
+@[expose]
 def owToIndCpaReduction (adv : pke.OW_CPA_Adversary) :
     AsymmEncAlg.IND_CPA_OneTime_Adversary (pke.toAsymmEncAlg ProbCompRuntime.probComp) where
   State := PK × M

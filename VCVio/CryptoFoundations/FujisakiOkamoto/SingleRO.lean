@@ -33,7 +33,7 @@ adversary state.
   two-RO IND-CCA advantage of `singleToTwoRO pkh adv`.
 -/
 
-@[expose] public section
+public section
 
 open OracleComp OracleSpec ENNReal
 
@@ -46,12 +46,14 @@ abbrev TwoROSpec (M R K : Type) := UTransform.oracleSpec M R M K
 
 /-- The hash-query summand `.inl (.inr _)` of a domain `(unif ⊕ hash) ⊕ C`. Named so that the
 single-RO and two-RO statements share one predicate. -/
+@[expose]
 def IsHashQuery {U H C : Type} (u : (U ⊕ H) ⊕ C) : Prop := u matches .inl (.inr _)
 
 instance {U H C : Type} : DecidablePred (IsHashQuery (U := U) (H := H) (C := C)) :=
   fun u => by unfold IsHashQuery; infer_instance
 
 /-- The decapsulation summand `.inr _` of a domain `_ ⊕ C`. -/
+@[expose]
 def IsDecQuery {X Y : Type} (u : X ⊕ Y) : Prop := u matches .inr _
 
 instance {X Y : Type} : DecidablePred (IsDecQuery (X := X) (Y := Y)) :=
@@ -59,6 +61,7 @@ instance {X Y : Type} : DecidablePred (IsDecQuery (X := X) (Y := Y)) :=
 
 /-- Answers a single-RO hash query `(p, m)`. A query at the forwarded prefix `pstar` is answered
 by the two-RO coin and key oracles on `m`; any other prefix is answered by the lazy cache. -/
+@[expose]
 def singleToTwoHash {m : Type → Type} [Monad m] [MonadLiftT ProbComp m]
     [HasQuery (M →ₒ R) m] [HasQuery (M →ₒ K) m]
     [DecidableEq PKHash] [DecidableEq M] [SampleableType R] [SampleableType K]
@@ -82,6 +85,7 @@ def singleToTwoHash {m : Type → Type} [Monad m] [MonadLiftT ProbComp m]
 
 /-- Query handler of the translated adversary: unrestricted randomness and decapsulation pass
 through, and single-RO hash queries are answered by `singleToTwoHash`. -/
+@[expose]
 def singleToTwoImpl {m : Type → Type} [Monad m] [MonadLiftT ProbComp m]
     [HasQuery (M →ₒ R) m] [HasQuery (M →ₒ K) m] [HasQuery (C →ₒ Option K) m]
     [DecidableEq PKHash] [DecidableEq M] [SampleableType R] [SampleableType K] (pstar : PKHash) :
@@ -95,6 +99,7 @@ def singleToTwoImpl {m : Type → Type} [Monad m] [MonadLiftT ProbComp m]
 
 /-- The translated two-RO IND-CCA adversary. Its state carries the lazy cache for the prefixes
 other than `pkh pk`, the forwarded prefix `pkh pk`, and the state of the single-RO adversary. -/
+@[expose]
 def singleToTwoRO
     (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C)
     (pkh : PK → PKHash) (policy : RejectionPolicy K C)
