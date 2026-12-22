@@ -308,6 +308,7 @@ theorem singleToTwo_run_bounds {α : Type} [DecidableEq PKHash] [DecidableEq M]
 decapsulation queries before the challenge, and `qH₂` hash and `qD₂` decapsulation queries after
 it. Hash queries are the `IsHashQuery` summand and decapsulation queries the `IsDecQuery`
 summand. -/
+@[expose]
 def singleRO_IND_CCA_MakesAtMostQueries
     {pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C} {pkh : PK → PKHash}
     {policy : RejectionPolicy K C}
