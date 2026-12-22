@@ -61,7 +61,7 @@ instance {X Y : Type} : DecidablePred (IsDecQuery (X := X) (Y := Y)) :=
 
 /-- Answers a single-RO hash query `(p, m)`. A query at the forwarded prefix `pstar` is answered
 by the two-RO coin and key oracles on `m`; any other prefix is answered by the lazy cache. -/
-@[expose]
+@[expose, simps -isSimp]
 def singleToTwoHash {m : Type → Type} [Monad m] [MonadLiftT ProbComp m]
     [HasQuery (M →ₒ R) m] [HasQuery (M →ₒ K) m]
     [DecidableEq PKHash] [DecidableEq M] [SampleableType R] [SampleableType K]
