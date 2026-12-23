@@ -167,6 +167,9 @@ The concrete FIPS implementation supplies `MLDSA.Concrete.concreteNTTRingOps`.
   `romIndCpaReduction`, `romKeysReduction`, `romEncReduction`, `romKeygenExpansionReduction` and
   `romEncExpansionReduction`. `mlkem512_IND_CCA_Advantage_le`, `…768` and `…1024` instantiate it
   from the unproved premise `KPKE.CoefficientFailureBound`.
+- `LatticeCrypto/MLKEM/SecurityANO.lean`: the SPR-CCA bound `romKEM_SPR_CCA_Advantage_le` and the
+  ANO-CCA bound `romKEM_ANO_CCA_Advantage_le` of `romKEM`, in terms of `romSprBound` and
+  `romIndCcaBound`, with the corollaries `mlkem512_ANO_CCA_Advantage_le`, `…768` and `…1024`.
 - `LatticeCrypto/MLKEM/SecurityMLWE.lean`: the decisional Module-LWE problems of K-PKE with CBD
   noise for any public matrix source (`mlkemMLWEKeysOf`, `mlkemMLWEEncOf`). Their uniform-matrix
   cases are `mlkemMLWEKeys` (key generation) and `mlkemMLWEEnc` (encryption), and their
