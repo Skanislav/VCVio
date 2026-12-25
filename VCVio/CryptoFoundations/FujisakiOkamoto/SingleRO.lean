@@ -134,11 +134,13 @@ theorem isQueryBoundP_simulateQ_run_weighted {ι ι' : Type} {spec : OracleSpec 
     (hstep : ∀ t s, IsQueryBoundP ((impl t).run s) q (if p t then k else 0))
     (s : σ) :
     IsQueryBoundP ((simulateQ impl oa).run s) q (k * n) := by
+  rw [isQueryBoundP_def]
   refine IsQueryBound.simulateQ_run_of_step (canQuery := fun t b => ¬ p t ∨ 0 < b)
     (cost := fun t b => if p t then b - 1 else b)
     (canQuery' := fun t b => ¬ q t ∨ 0 < b) (cost' := fun t b => if q t then b - 1 else b)
     (combine := (· + ·)) (mapBudget := (k * ·))
-    (stepBudget := fun t _ => if p t then k else 0) h ?_ (fun t _ s _ => hstep t s) ?_ s
+    (stepBudget := fun t _ => if p t then k else 0) ((isQueryBoundP_def _ _ _).1 h) ?_
+    (fun t _ s _ => (isQueryBoundP_def _ _ _).1 (hstep t s)) ?_ s
   · intro γ δ oa' ob b₁ b₂ h₁ h₂
     refine isQueryBound_bind (· + ·) (fun t b₁' b₂' b hb => ?_)
       (fun t b₁' b₂' b hb => ?_) h₁ h₂
@@ -162,7 +164,7 @@ theorem isQueryBoundP_liftM_probComp {α : Type}
     (hp : ∀ n : ℕ, ¬ p (.inl (.inl n))) (oa : ProbComp α) :
     IsQueryBoundP (liftM oa : OracleComp (TwoROSpec M R K + (C →ₒ Option K)) α) p 0 := by
   induction oa using OracleComp.inductionOn with
-  | pure a => trivial
+  | pure a => exact isQueryBoundP_pure _ _ _
   | query_bind n k ih =>
     simp only [liftM_bind]
     exact isQueryBoundP_bind_zero _ _
@@ -171,8 +173,8 @@ theorem isQueryBoundP_liftM_probComp {α : Type}
 
 /-- A query to a sub-spec, lifted into the combined target spec, costs one `q`-query when every
 lifted query satisfies `q`. -/
-theorem isQueryBoundP_liftM_subSpec_query {ι τ : Type} {spec : OracleSpec ι}
-    {superSpec : OracleSpec τ} [h : spec ⊂ₒ superSpec] {q : superSpec.Domain → Prop}
+theorem isQueryBoundP_liftM_subSpec_query {ι τ : Type} {spec : OracleSpec.{0, 0} ι}
+    {superSpec : OracleSpec.{0, 0} τ} [h : spec ⊂ₒ superSpec] {q : superSpec.Domain → Prop}
     [DecidablePred q] (hq : ∀ t, q (h.onQuery t)) (t : spec.Domain) :
     IsQueryBoundP (liftM (spec.query t) : OracleComp superSpec (spec.Range t)) q 1 := by
   have hoa : IsQueryBoundP (liftM (spec.query t) : OracleComp spec (spec.Range t))
@@ -217,19 +219,19 @@ theorem singleToTwoImpl_hash_step [DecidableEq PKHash] [DecidableEq M]
       refine IsQueryBoundP.mono ?_ (Nat.zero_le _)
       split
       · simp only [StateT.run_pure]
-        trivial
+        exact isQueryBoundP_pure _ _ _
       · simp only [StateT.run_bind, StateT.run_monadLift, StateT.run_set, StateT.run_pure,
           pure_bind, monadLift_self]
         repeat' first | apply isQueryBoundP_bind_zero | intro _
         all_goals first
-          | trivial
+          | exact isQueryBoundP_pure _ _ _
           | (apply isQueryBoundP_liftM_probComp; intro n h
              dsimp only [IsHashQuery, IsDecQuery] at h
              cases h)
   · simp only [singleToTwoImpl, QueryImpl.add_apply_eq, QueryImpl.add_apply_inr,
       StateT.run_monadLift, HasQuery.instOfMonadLift_query, monadLift_self]
     refine IsQueryBoundP.mono ?_ (Nat.zero_le _)
-    refine isQueryBoundP_bind_zero _ _ ?_ fun _ => trivial
+    refine isQueryBoundP_bind_zero _ _ ?_ fun _ => isQueryBoundP_pure _ _ _
     refine (isQueryBoundP_query_iff (spec := TwoROSpec M R K + (C →ₒ Option K)) _ (.inr c) 0).2 ?_
     intro h
     dsimp only [IsHashQuery, IsDecQuery] at h
@@ -259,7 +261,7 @@ theorem singleToTwoImpl_dec_step [DecidableEq PKHash] [DecidableEq M]
       refine IsQueryBoundP.mono ?_ (Nat.zero_le _)
       repeat' first | apply isQueryBoundP_bind_zero | intro _
       all_goals first
-          | trivial
+          | exact isQueryBoundP_pure _ _ _
           | (refine (isQueryBoundP_query_iff (spec := TwoROSpec M R K + (C →ₒ Option K)) _ _ 0).2 ?_
              intro h
              dsimp only [IsHashQuery, IsDecQuery] at h
@@ -270,18 +272,19 @@ theorem singleToTwoImpl_dec_step [DecidableEq PKHash] [DecidableEq M]
       refine IsQueryBoundP.mono ?_ (Nat.zero_le _)
       split
       · simp only [StateT.run_pure]
-        trivial
+        exact isQueryBoundP_pure _ _ _
       · simp only [StateT.run_bind, StateT.run_monadLift, StateT.run_set, StateT.run_pure,
           pure_bind, monadLift_self]
         repeat' first | apply isQueryBoundP_bind_zero | intro _
         all_goals first
-          | trivial
+          | exact isQueryBoundP_pure _ _ _
           | (apply isQueryBoundP_liftM_probComp; intro n h
              dsimp only [IsHashQuery, IsDecQuery] at h
              cases h)
   · simp only [singleToTwoImpl, QueryImpl.add_apply_eq, QueryImpl.add_apply_inr,
       StateT.run_monadLift, HasQuery.instOfMonadLift_query, monadLift_self]
-    refine IsQueryBoundP.mono (isQueryBoundP_bind (n := 1) (m := 0) ?_ fun _ _ => trivial)
+    refine IsQueryBoundP.mono
+      (isQueryBoundP_bind (n := 1) (m := 0) ?_ fun _ _ => isQueryBoundP_pure _ _ _)
       (by simp [IsDecQuery])
     exact (isQueryBoundP_query_iff (spec := TwoROSpec M R K + (C →ₒ Option K)) _ (.inr c) 1).2
       fun _ => Nat.one_pos

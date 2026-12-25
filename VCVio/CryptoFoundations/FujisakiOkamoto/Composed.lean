@@ -166,7 +166,7 @@ theorem IND_CCA_Advantage_le {δ : ℝ≥0∞} (pke : AsymmEncAlg.ExplicitCoins 
           pke.OW_CPA_Advantage (indCcaOwCpaReduction pke qH₁ qH₂ adv)) := by
   classical
   let := Fintype.ofFinite R
-  have hγ : pke.gammaSpread 1 := fun _ _ _ => prEvent_le_one _
+  have hγ : pke.gammaSpread 1 := fun _ _ _ _ => prEvent_le_one _
   have hOW := TTransform.OW_PCVA_Advantage_le pke (qH₁ + qH₂) (qH₁ + qH₂) 0
     (UTransformSecurity.owPcaReduction adv)
     (UTransformSecurity.owPcaReduction_makesAtMostQueries adv hq) hδ hγ
