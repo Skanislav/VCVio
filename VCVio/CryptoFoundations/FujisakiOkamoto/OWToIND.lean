@@ -12,8 +12,8 @@ public import VCVio.OracleComp.EvalDist.Sum
 /-!
 # OW-CPA is bounded by one-time IND-CPA
 
-For an explicit-coins scheme `pke` over a finite message space `M`, an OW-CPA adversary yields a
-one-time IND-CPA adversary `owToIndCpaReduction` whose advantage bounds the OW-CPA advantage up to
+Let `pke` be an explicit-coins scheme over a finite message space `M`. An OW-CPA adversary yields a
+one-time IND-CPA adversary `owToIndCpaReduction`. Its advantage bounds the OW-CPA advantage up to
 the guessing term `1 / |M|`:
 `OW_CPA_Advantage adv ≤ IND_CPA_OneTime_Advantage (owToIndCpaReduction adv) + 1 / |M|`.
 

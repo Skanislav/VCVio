@@ -120,9 +120,9 @@ def singleToTwoRO
       (adv.postChallenge st cStar k)).run cache
     return b
 
-/-- Weighted transfer of a predicate-targeted bound through a `StateT` handler: a source
-`p`-query is answered with at most `k` target `q`-queries and other source queries with none, so
-a program with at most `n` source `p`-queries is answered with at most `k * n` target
+/-- Weighted transfer of a predicate-targeted bound through a `StateT` handler. Suppose a source
+`p`-query is answered with at most `k` target `q`-queries, and other source queries with none.
+Then a program with at most `n` source `p`-queries is answered with at most `k * n` target
 `q`-queries. This is `IsQueryBoundP.simulateQ_run_StateT_of_step` with weight `k` in place of
 `1`. -/
 theorem isQueryBoundP_simulateQ_run_weighted {ι ι' : Type} {spec : OracleSpec ι}
@@ -396,8 +396,8 @@ The proof of `singleRO_IND_CCA_Advantage_eq` compares the two games in two steps
    no query has read is a fresh uniform value.
 2. In the eager world, the coin and key caches have the same domain whenever the adversary runs
    through `singleToTwoImpl`. The single-RO cache is then a function of the two-RO caches and the
-   translation cache (`mergeCache`): a pair `(r, k)` at the forwarded prefix is the coin and the
-   key of the message, and any other prefix reads the translation cache. Each step of the
+   translation cache (`mergeCache`). At the forwarded prefix, a pair `(r, k)` is the coin and the
+   key of the message; any other prefix reads the translation cache. Each step of the
    single-RO game has the distribution of the matching step of the eager two-RO game mapped along
    this merge (`game_evalDistEq`).
 -/
@@ -861,9 +861,10 @@ private theorem hashStep_couples_of_ne {p p' : PKHash} (hp : p' ≠ p)
     · simpa [hc] using hs
 
 /-- **One adversary phase.** Let the single-RO and the two-RO decapsulation oracles `dec₁` and
-`dec₂` be related along `mergeCache` for every ciphertext. Then an adversary phase run with
-`dec₁` in the single-RO world and its translation through `singleToTwoImpl p` run with `dec₂` in
-the eager two-RO world are related along `mergeCache p`, from related synchronized states. -/
+`dec₂` be related along `mergeCache` for every ciphertext, and start from related synchronized
+states. Run an adversary phase with `dec₁` in the single-RO world, and its translation through
+`singleToTwoImpl p` with `dec₂` in the eager two-RO world. Then the two runs are related along
+`mergeCache p`. -/
 private theorem phase_couples (p : PKHash)
     (dec₁ : C → OracleComp (singleROOracleSpec PKHash M R K) (Option K))
     (dec₂ : C → OracleComp (TwoROSpec M R K) (Option K))
