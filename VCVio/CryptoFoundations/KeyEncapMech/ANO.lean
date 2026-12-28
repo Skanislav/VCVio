@@ -137,8 +137,8 @@ structure ANO_CCA_Adversary (kem : KEMScheme (OracleComp spec) K PK SK C) where
   encapsulated key, oracle still live. -/
   postChallenge : State → C → K → OracleComp kem.ANO_CCA_oracleSpec Bool
 
-/-- Fixed-branch ANO-CCA experiment: both decapsulation oracles stay live, the challenge
-encapsulation is under `pk0` (`b = false`) or `pk1` (`b = true`), the post-challenge handler
+/-- Fixed-branch ANO-CCA experiment. Both decapsulation oracles stay live, and the challenge
+encapsulation is under `pk0` (`b = false`) or `pk1` (`b = true`). The post-challenge handler
 refuses the challenge ciphertext, and the value is the adversary's verdict bit. -/
 @[expose]
 noncomputable def ANO_CCA_Experiment [DecidableEq C] (adversary : kem.ANO_CCA_Adversary)

@@ -81,7 +81,7 @@ lemma withStateOracle_evalDist_liftProbComp_bind_discard {α β γ : Type} [Meas
   rw [map_bind]
   exact OracleComp.evalDist_bind_const y _
 
-/-- A hidden-bit guessing game in a state-oracle runtime: after a common prefix `x`, a lifted
+/-- A hidden-bit guessing game in a state-oracle runtime. After a common prefix `x`, a lifted
 uniform bit `b` selects the branch `f a b`, and the game returns whether the branch's output
 matches `b`. Its Boolean bias is the Boolean distance between the two branches. -/
 lemma withStateOracle_boolBias_hiddenBit {α : Type}

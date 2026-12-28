@@ -12,15 +12,18 @@ public import VCVio.CryptoFoundations.KeyEncapMech.SPR
 /-!
 # SPR-CCA security of the implicit-rejection U-transform
 
-For `uKEM pke prf`, the U-transform with implicit rejection keyed by the PRF `prf`, in the
-random-oracle world of `UTransform.runtime`, this file bounds the SPR-CCA advantage
-(`KEMScheme.SPR_CCA_Advantage`) against any key-independent ciphertext simulator `sim`.
+`uKEM pke prf` is the U-transform with implicit rejection keyed by the PRF `prf`. This file bounds
+its SPR-CCA advantage (`KEMScheme.SPR_CCA_Advantage`) in the random-oracle world of
+`UTransform.runtime`, against any key-independent ciphertext simulator `sim`.
 
-`SPR_CCA_Advantage_le` bounds it by the IND-CCA advantage of the same adversary, the PRF advantages
-of `prfPhaseReduction` on the two phases `hybridPhase adv` and `idealPhase sim adv`,
-`(2 * (qH₁ + qH₂ + qD₁ + qD₂) + 3) * δ` for a `δ`-correct `pke`, `(qH₁ + qH₂) / |M|`, and the
-PR-CPA advantages (`AsymmEncAlg.ExplicitCoins.PR_CPA_Advantage`) of `hitDistinguisher adv` and
-`outDistinguisher adv` against `sim`.
+`SPR_CCA_Advantage_le` bounds it by the sum of:
+
+* the IND-CCA advantage of the same adversary;
+* the PRF advantages of `prfPhaseReduction` on the two phases `hybridPhase adv` and
+  `idealPhase sim adv`;
+* `(2 * (qH₁ + qH₂ + qD₁ + qD₂) + 3) * δ` for a `δ`-correct `pke`, and `(qH₁ + qH₂) / |M|`;
+* the PR-CPA advantages (`AsymmEncAlg.ExplicitCoins.PR_CPA_Advantage`) of `hitDistinguisher adv`
+  and `outDistinguisher adv` against `sim`.
 
 The proof is a chain of Boolean distances:
 
@@ -32,9 +35,9 @@ The proof is a chain of Boolean distances:
 4. the secret-key-free run of the ideal phase is the ideal PR-CPA experiment of
    `outDistinguisher adv`;
 5. the secret-key-free run of the hybrid phase is the real PR-CPA experiment of
-   `outDistinguisher adv` with the coin table reprogrammed at the challenge message; the two
-   differ only when the challenge message is queried to the coin or key oracle, which is the real
-   PR-CPA experiment of `hitDistinguisher adv`;
+   `outDistinguisher adv` with the coin table reprogrammed at the challenge message. The two
+   differ only when the challenge message is queried to the coin or key oracle. That event is the
+   real PR-CPA experiment of `hitDistinguisher adv`;
 6. in the ideal PR-CPA experiment of `hitDistinguisher adv` the message is independent of the run,
    which logs at most `qH₁ + qH₂` messages.
 
@@ -97,9 +100,10 @@ noncomputable def liftCCA {α : Type} (x : ProbComp α) :
     OracleComp (IND_CCA_oracleSpec (uKEM pke prf)) α :=
   (liftM x : OracleComp (uSpec M R K + (C →ₒ Option K)) α)
 
-/-- The hybrid SPR-CCA experiment of `adv` as one phase: the pre-challenge phase, then an honest
-ciphertext `encrypt pk msg (G msg)` of a uniform message with a coin query, a uniform key, and the
-post-challenge phase with decapsulation refusing the ciphertext. -/
+/-- The hybrid SPR-CCA experiment of `adv` as one phase. It runs the pre-challenge phase, then
+builds an honest ciphertext `encrypt pk msg (G msg)` of a uniform message with a coin query and
+draws a uniform key. It ends with the post-challenge phase, whose decapsulation refuses the
+ciphertext. -/
 @[expose]
 noncomputable def hybridPhase (adv : IND_CCA_Adversary (uKEM pke prf)) : Phase pke prf Bool :=
   fun pk => do
@@ -339,9 +343,9 @@ private lemma skFreeRun_eq (adv : IND_CCA_Adversary (uKEM pke prf)) (g : M → R
   simp only [skFreeRun, skBody, skFreeImpl, simulateQ_bind, simulateQ_ccaHandler_liftM,
     simulateQ_ccaHandler_refuseImpl]
 
-/-- A phase that runs the first phase of `adv`, draws `x` from `xs` and a uniform key, and runs the
-second phase on the ciphertext `f x`, refusing it, has under the handler of `phaseSimRun` the law
-of drawing `x` and running `adv` secret-key-free on `f x`. -/
+/-- Consider a phase that runs the first phase of `adv`, draws `x` from `xs` and a uniform key, and
+runs the second phase on the ciphertext `f x`, refusing it. Under the handler of `phaseSimRun`,
+such a phase has the law of drawing `x` and running `adv` secret-key-free on `f x`. -/
 private lemma evalDist_simRun_eq (adv : IND_CCA_Adversary (uKEM pke prf)) (g : M → R) (pk : PK)
     {X : Type} (xs : ProbComp X) (f : X → C) :
     𝒟[(simulateQ (ccaHandler (pke := pke) (prf := prf) (fun x => pure (g x)) (fKey pke pk g)
@@ -459,8 +463,8 @@ private lemma skFreeRun_log_length {adv : IND_CCA_Adversary (uKEM pke prf)}
 /-! ## Reprogramming the coin of the challenge message -/
 
 /-- Before the message `msg` is queried, the secret-key-free runs for the coin tables `g` and
-`Function.update g msg r` agree: they are coupled so that `msg` is logged in the first, or the
-two bits are equal. -/
+`Function.update g msg r` agree. They are coupled so that either `msg` is logged in the first run
+or the two bits are equal. -/
 private lemma relTriple_skFreeRun_update (adv : IND_CCA_Adversary (uKEM pke prf)) (g : M → R)
     (msg : M) (r : R) (pk : PK) (c : C) :
     RelTriple (skFreeRun adv g pk c) (skFreeRun adv (Function.update g msg r) pk c)

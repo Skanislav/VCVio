@@ -12,17 +12,17 @@ public import VCVio.CryptoFoundations.SecExp.StateOracle
 /-!
 # Strong pseudorandomness of KEM encapsulations under chosen-ciphertext attack
 
-An encapsulation is strongly pseudorandom (SPR-CCA) when an adversary with a decapsulation oracle
-cannot tell an honest encapsulation `(c, k)` under the challenge public key from a ciphertext
-drawn by a key-independent simulator `sim` paired with a uniform key. As in the IND-CCA game,
-the decapsulation oracle refuses the challenge ciphertext after the challenge. The SPR-CCA
-adversary is an IND-CCA adversary; `SPR_CCA_Advantage` is the Boolean distance between the real
-experiment and the ideal experiment.
+Strong pseudorandomness (SPR-CCA) compares an honest encapsulation `(c, k)` under the challenge
+public key with a ciphertext drawn by a key-independent simulator `sim`, paired with a uniform key.
+An encapsulation is SPR-CCA when an adversary with a decapsulation oracle cannot tell the two
+apart. As in the IND-CCA game, the decapsulation oracle refuses the challenge ciphertext after
+the challenge. The SPR-CCA adversary is an IND-CCA adversary; `SPR_CCA_Advantage` is the Boolean
+distance between the real experiment and the ideal experiment.
 
 `IND_CCA_Advantage_eq_boolDist` shows that IND-CCA is the distance between the real experiment and
 the hybrid that keeps the honest ciphertext but replaces the key. `ANO_CCA_Advantage_le_SPR_CCA`
 bounds the anonymity advantage of `KEMScheme.ANO_CCA_Game` by the SPR-CCA advantages of the two
-lifts `ANO_CCA_Adversary.toSPR_CCA`, one for each position of the challenge key: the lift runs
+lifts `ANO_CCA_Adversary.toSPR_CCA`, one for each position of the challenge key. Each lift runs
 the anonymity adversary with a second, self-generated key pair whose decapsulations it answers
 itself. Both results are stated in a `ProbCompRuntime.withStateOracle` runtime, where lifted
 sampling commutes with the stateful oracle.
@@ -46,8 +46,8 @@ variable {ι : Type} {spec : OracleSpec ι} {K PK SK C : Type}
 
 /-! ## The SPR-CCA experiments -/
 
-/-- An SPR-CCA adversary is a two-phase IND-CCA adversary: it sees the public key, may
-decapsulate, and then distinguishes a challenge encapsulation with the decapsulation oracle still
+/-- An SPR-CCA adversary is a two-phase IND-CCA adversary. It sees the public key and may
+decapsulate. It then distinguishes a challenge encapsulation, with the decapsulation oracle still
 live except on the challenge ciphertext. -/
 abbrev SPR_CCA_Adversary (kem : KEMScheme (OracleComp spec) K PK SK C) :=
   kem.IND_CCA_Adversary
@@ -95,7 +95,7 @@ noncomputable def SPR_CCA_Advantage [DecidableEq C] [SampleableType K]
 /-! ## From anonymity adversaries to SPR-CCA adversaries -/
 
 /-- Decapsulation handler of `ANO_CCA_Adversary.toSPR_CCA`. Base queries and decapsulation
-queries for the key in position `j` go to the SPR-CCA oracles; queries for the other position are
+queries for the key in position `j` go to the SPR-CCA oracles. Queries for the other position are
 answered by decapsulating under the self-generated secret key `sk'`, refusing the ciphertext
 `cStar` when one is given. -/
 @[expose]
@@ -249,10 +249,10 @@ theorem IND_CCA_Advantage_eq_boolDist [DecidableEq C] [SampleableType K]
   · simp only [SPR_CCA_HybridExperiment, x, bind_assoc, pure_bind, Bool.false_eq_true,
       ↓reduceIte]
 
-/-- Anonymity from strong pseudorandomness: in a state-oracle runtime, and for a key generation
-that is lifted sampling, the ANO-CCA advantage is at most the sum of the SPR-CCA advantages of the
-two lifts `ANO_CCA_Adversary.toSPR_CCA`, for the challenge key in position `false` and in position
-`true`, against any key-independent ciphertext simulator `sim`. -/
+/-- Anonymity from strong pseudorandomness, in a state-oracle runtime and for a key generation that
+is lifted sampling. The ANO-CCA advantage is at most the sum of the SPR-CCA advantages of the two
+lifts `ANO_CCA_Adversary.toSPR_CCA`, one per position of the challenge key. The bound holds
+against any key-independent ciphertext simulator `sim`. -/
 theorem ANO_CCA_Advantage_le_SPR_CCA [DecidableEq C] [SampleableType K]
     (hashImpl : QueryImpl hashSpec (StateT σ ProbComp)) (s₀ : σ)
     (kg : ProbComp (PK × SK)) (hkg : kem.keygen = liftM kg) (sim : ProbComp C)

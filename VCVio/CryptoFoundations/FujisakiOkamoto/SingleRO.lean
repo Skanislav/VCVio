@@ -417,9 +417,9 @@ def singleRO_ANO_CCA_MakesAtMostQueries
 -- The name mirrors `singleRO_IND_CCA_MakesAtMostQueries`, the IND-CCA budget it extends.
 attribute [nolint defsWithUnderscore] singleRO_ANO_CCA_MakesAtMostQueries
 
-/-- Two-weight transfer through a stateless handler: when each step makes at most `a` target
-`q`-queries for a source `p₁`-query and at most `b` for a source `p₂`-query, a program with at
-most `n₁` `p₁`-queries and `n₂` `p₂`-queries is simulated with at most `a * n₁ + b * n₂`
+/-- Two-weight transfer through a stateless handler. Suppose each step makes at most `a` target
+`q`-queries for a source `p₁`-query and at most `b` for a source `p₂`-query. Then a program with
+at most `n₁` `p₁`-queries and `n₂` `p₂`-queries is simulated with at most `a * n₁ + b * n₂`
 `q`-queries. -/
 private theorem isQueryBoundP_simulateQ_two_weights {ι ι' : Type} {spec : OracleSpec ι}
     {spec' : OracleSpec ι'} {α : Type} {p₁ p₂ : ι → Prop} [DecidablePred p₁]
@@ -512,9 +512,9 @@ private theorem isQueryBoundP_decaps_singleRO
             (.inr (pkh pk, msg)) 1).2 fun _ => Nat.one_pos) fun _ _ => isQueryBoundP_pure _ _ _)
       · exact isQueryBoundP_pure _ _ _
 
-/-- A query of an ANO-CCA adversary, answered by `ANO_CCA_toSPRImpl`, costs at most one hash query
-when it is a hash query, at most two hash queries and one decapsulation query when it is a
-decapsulation query, and nothing otherwise. -/
+/-- The cost of one ANO-CCA adversary query answered by `ANO_CCA_toSPRImpl`. A hash query costs at
+most one hash query. A decapsulation query costs at most two hash queries and one decapsulation
+query. Any other query costs nothing. -/
 private theorem ANO_CCA_toSPRImpl_step
     (pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C) (pkh : PK → PKHash)
     (policy : RejectionPolicy K C) (j : Bool) (sk' : (PK × SK) × policy.FallbackState)
@@ -569,8 +569,9 @@ private theorem ANO_CCA_toSPRImpl_run_bounds
     simpa [ht] using (ANO_CCA_toSPRImpl_step pke pkh policy j sk' cStar t).2
 
 /-- The SPR-CCA lift `toSPR_CCA j` of a single-RO ANO-CCA adversary keeps its decapsulation
-budgets and adds two hash queries per decapsulation query: a decapsulation under the
-self-generated key makes at most two hash queries, and the self-generated key generation none. -/
+budgets and adds two hash queries per decapsulation query. A decapsulation under the
+self-generated key makes at most two hash queries, and the self-generated key generation makes
+none. -/
 theorem toSPR_CCA_singleRO_makesAtMostQueries
     {pke : AsymmEncAlg.ExplicitCoins ProbComp M PK SK R C} {pkh : PK → PKHash}
     {policy : RejectionPolicy K C}

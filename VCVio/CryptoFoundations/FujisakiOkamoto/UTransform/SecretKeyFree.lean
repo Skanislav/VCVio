@@ -79,8 +79,8 @@ noncomputable def outDistinguisher [Fintype M] (adv : IND_CCA_Adversary (uKEM pk
   let g ← $ᵗ (M → R)
   Prod.fst <$> skFreeRun adv g pk c
 
-/-- PR-CPA distinguisher that draws a uniform coin table `g`, runs `adv` secret-key-free on the
-given public key and ciphertext, and outputs whether the given message was queried to the coin or
+/-- PR-CPA distinguisher that draws a uniform coin table `g` and runs `adv` secret-key-free on the
+given public key and ciphertext. It outputs whether the given message was queried to the coin or
 key oracle. -/
 @[expose]
 noncomputable def hitDistinguisher [Fintype M] (adv : IND_CCA_Adversary (uKEM pke prf)) :
