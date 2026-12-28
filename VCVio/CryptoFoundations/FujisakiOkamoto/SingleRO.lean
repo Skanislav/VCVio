@@ -488,7 +488,8 @@ private theorem isQueryBoundP_keygen_singleRO
       (fun t => t.isRight) 0 := by
   simp only [singleRO, scheme]
   refine isQueryBoundP_bind_zero _ _ (isQueryBoundP_liftM_isRight _) fun x => ?_
-  exact isQueryBoundP_bind_zero _ _ (isQueryBoundP_liftM_isRight _) fun _ => trivial
+  exact isQueryBoundP_bind_zero _ _ (isQueryBoundP_liftM_isRight _) fun _ =>
+    isQueryBoundP_pure _ _ _
 
 /-- Single-RO decapsulation makes at most two hash queries: one for the coins of the decrypted
 message and, when re-encryption succeeds, one for its key. -/
@@ -500,7 +501,7 @@ private theorem isQueryBoundP_decaps_singleRO
   obtain ⟨⟨pk, sk⟩, fb⟩ := sk
   simp only [singleRO, scheme, singleROVariant, HasQuery.instOfMonadLift_query]
   rcases pke.decrypt sk c with _ | msg
-  · trivial
+  · exact isQueryBoundP_pure _ _ _
   · simp only [bind_assoc, pure_bind]
     refine isQueryBoundP_bind (n := 1) (m := 1) ?_ fun out _ => ?_
     · exact (isQueryBoundP_query_iff (spec := singleROOracleSpec PKHash M R K) _
@@ -508,7 +509,7 @@ private theorem isQueryBoundP_decaps_singleRO
     · split_ifs
       · exact (isQueryBoundP_bind (n := 1) (m := 0)
           ((isQueryBoundP_query_iff (spec := singleROOracleSpec PKHash M R K) _
-            (.inr (pkh pk, msg)) 1).2 fun _ => Nat.one_pos) fun _ _ => trivial)
+            (.inr (pkh pk, msg)) 1).2 fun _ => Nat.one_pos) fun _ _ => isQueryBoundP_pure _ _ _)
       · exact isQueryBoundP_pure _ _ _
 
 /-- A query of an ANO-CCA adversary, answered by `ANO_CCA_toSPRImpl`, costs at most one hash query

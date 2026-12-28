@@ -130,7 +130,7 @@ private lemma isQueryBoundP_liftM_probComp {α : Type}
     (hp : ∀ n : ℕ, ¬ p (.inl (.inl n))) (oa : ProbComp α) :
     IsQueryBoundP (liftM oa : OracleComp (uSpec M R K + (C →ₒ Option K)) α) p 0 := by
   induction oa using OracleComp.inductionOn with
-  | pure a => trivial
+  | pure a => simp only [liftM_pure]; exact isQueryBoundP_pure _ a 0
   | query_bind n k ih =>
     simp only [liftM_bind]
     exact isQueryBoundP_bind_zero _ _
