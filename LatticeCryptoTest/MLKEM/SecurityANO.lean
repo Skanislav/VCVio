@@ -69,10 +69,16 @@ variable {params ring encoding prims}
 
 /-! ## The bounds as sums of named advantages
 
-`romSprBound` written out: three PRF advantages, the seeded Module-LWE and expansion advantages
-of the IND-CCA bound, the `δ` terms, the guessing terms over `2²⁵⁶`, and the six advantages of
-`KPKE.prCpaBound` for each of `hitDistinguisher` and `outDistinguisher`. This test fails if a
-bound definition is opaque to an importer, or if a term or a constant of the bound changes. -/
+The example writes out `romSprBound` as the sum of these terms:
+
+- three PRF advantages;
+- the seeded Module-LWE and expansion advantages of the IND-CCA bound;
+- the `δ` terms;
+- the guessing terms over `2²⁵⁶`;
+- the six advantages of `KPKE.prCpaBound` for each of `hitDistinguisher` and `outDistinguisher`.
+
+This test fails if a bound definition is opaque to an importer, or if a term or a constant of the
+bound changes. -/
 
 open FujisakiOkamoto.UTransformSecurity in
 example :

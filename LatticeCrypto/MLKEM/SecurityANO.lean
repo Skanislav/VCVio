@@ -14,17 +14,17 @@ public import VCVio.CryptoFoundations.FujisakiOkamoto.UTransform.SPRSecurity
 # ANO-CCA security of ML-KEM in the random oracle model
 
 This file bounds the anonymity advantage of `romKEM`, the random-oracle model of ML-KEM, in the
-key-revealing anonymity game `KEMScheme.ANO_CCA_Game`: the adversary sees both public keys, has
-a decapsulation oracle under each key, and guesses which key a challenge encapsulation was made
-under.
+key-revealing anonymity game `KEMScheme.ANO_CCA_Game`. In this game the adversary sees both public
+keys and has a decapsulation oracle under each key. It guesses which key a challenge encapsulation
+was made under.
 
 ## The bound
 
 * `romKEM_SPR_CCA_Advantage_le` bounds the SPR-CCA advantage (`KEMScheme.SPR_CCA_Advantage`) of
-  `romKEM` against the ciphertext simulator `KPKE.uniformCiphertext` by `romSprBound`. It moves
-  to the two-RO world with `FujisakiOkamoto.singleRO_SPR_CCA_Advantage_eq`, applies
+  `romKEM` against the ciphertext simulator `KPKE.uniformCiphertext` by `romSprBound`. The proof
+  moves to the two-RO world with `FujisakiOkamoto.singleRO_SPR_CCA_Advantage_eq`. It then applies
   `FujisakiOkamoto.UTransformSecurity.SPR_CCA_Advantage_le` to `twoROAdversary adv` at the
-  doubled hash budgets, bounds the IND-CCA term by `romKEM_IND_CCA_Advantage_le` (collected in
+  doubled hash budgets. It bounds the IND-CCA term by `romKEM_IND_CCA_Advantage_le` (collected in
   `romIndCcaBound`) and the two PR-CPA terms by `KPKE.PR_CPA_Advantage_le`.
 * `romKEM_ANO_CCA_Advantage_le` bounds the ANO-CCA advantage by the SPR-CCA bounds of the two
   lifts `KEMScheme.ANO_CCA_Adversary.toSPR_CCA`, through
@@ -41,8 +41,8 @@ under.
 
 * The results are in the classical random oracle model. An adversary with quantum
   (superposition) access to `G` is not covered.
-* `G` is a random oracle, `J` is assumed to be a PRF (`prfJ`), and the seeded Module-LWE
-  problems `mlkemMLWEKeysSeeded` and `mlkemMLWEEncSeeded` and the seed-expansion problems
+* `G` is a random oracle, and `J` is assumed to be a PRF (`prfJ`). The seeded Module-LWE problems
+  `mlkemMLWEKeysSeeded` and `mlkemMLWEEncSeeded` and the seed-expansion problems
   `keygenExpansion` and `encExpansion` are assumed hard. Every advantage in the bound is that of
   a named reduction of the adversary.
 * The PRF reductions and the PR-CPA distinguishers in `romSprBound` draw a hash table indexed by
@@ -92,10 +92,14 @@ noncomputable def romIndCcaBound (adv : (romKEM params ring encoding prims).IND_
           1 / 2 ^ 256))
 
 /-- The SPR-CCA bound of `romKEM_SPR_CCA_Advantage_le` against the simulator
-`KPKE.uniformCiphertext`: the IND-CCA bound `romIndCcaBound`, the PRF advantages of
-`prfPhaseReduction` on the hybrid and ideal phases of `twoROAdversary adv`, a `δ` term and a
-guessing term at the doubled hash budgets, and the PR-CPA bounds `KPKE.prCpaBound` of the
-distinguishers `hitDistinguisher` and `outDistinguisher` of `twoROAdversary adv`. -/
+`KPKE.uniformCiphertext`. It is the sum of these terms:
+
+* the IND-CCA bound `romIndCcaBound`;
+* the PRF advantages of `prfPhaseReduction` on the hybrid and ideal phases of
+  `twoROAdversary adv`;
+* a `δ` term and a guessing term at the doubled hash budgets;
+* the PR-CPA bounds `KPKE.prCpaBound` of the distinguishers `hitDistinguisher` and
+  `outDistinguisher` of `twoROAdversary adv`. -/
 @[expose]
 noncomputable def romSprBound (adv : (romKEM params ring encoding prims).IND_CCA_Adversary)
     (qH₁ qD₁ qH₂ qD₂ : ℕ) (δ : ℝ≥0∞) : ℝ≥0∞ :=
@@ -116,10 +120,11 @@ noncomputable def romSprBound (adv : (romKEM params ring encoding prims).IND_CCA
 
 /-! ### SPR-CCA and ANO-CCA of `romKEM` -/
 
-/-- **SPR-CCA security of ML-KEM in the random oracle model.** If K-PKE is `δ`-correct and the
-adversary makes at most `qH₁`, `qH₂` random-oracle and `qD₁`, `qD₂` decapsulation queries before
-and after the challenge, then no adversary tells an honest `romKEM` encapsulation from a
-`KPKE.uniformCiphertext` paired with a uniform key with advantage above `romSprBound`. -/
+/-- **SPR-CCA security of ML-KEM in the random oracle model.** Suppose that K-PKE is `δ`-correct.
+Suppose also that the adversary makes at most `qH₁` random-oracle and `qD₁` decapsulation queries
+before the challenge, and at most `qH₂` and `qD₂` after it. Then its advantage in telling an
+honest `romKEM` encapsulation from a `KPKE.uniformCiphertext` paired with a uniform key is at most
+`romSprBound`. -/
 theorem romKEM_SPR_CCA_Advantage_le {δ : ℝ≥0∞}
     (hδ : (KPKE.asExplicitCoins params ring encoding prims).deltaCorrect δ)
     (adv : (romKEM params ring encoding prims).IND_CCA_Adversary) {qH₁ qD₁ qH₂ qD₂ : ℕ}
@@ -143,12 +148,13 @@ theorem romKEM_SPR_CCA_Advantage_le {δ : ℝ≥0∞}
   · exact KPKE.PR_CPA_Advantage_le ring prims _
   · exact KPKE.PR_CPA_Advantage_le ring prims _
 
-/-- **ANO-CCA security of ML-KEM in the random oracle model.** If K-PKE is `δ`-correct and the
-anonymity adversary makes at most `qH₁`, `qH₂` random-oracle and `qD₁`, `qD₂` decapsulation
-queries (under either key) before and after the challenge, then its advantage in the
-key-revealing game `KEMScheme.ANO_CCA_Game` against `romKEM` is at most the sum of the SPR-CCA
-bounds `romSprBound` of its two lifts `KEMScheme.ANO_CCA_Adversary.toSPR_CCA`, at the hash budgets
-raised by the two hash queries of each self-answered decapsulation. -/
+/-- **ANO-CCA security of ML-KEM in the random oracle model.** Suppose that K-PKE is `δ`-correct.
+Suppose also that the anonymity adversary makes at most `qH₁` random-oracle and `qD₁`
+decapsulation queries (under either key) before the challenge, and at most `qH₂` and `qD₂` after
+it. Then its advantage in the key-revealing game `KEMScheme.ANO_CCA_Game` against `romKEM` is at
+most the sum of the SPR-CCA bounds `romSprBound` of its two lifts
+`KEMScheme.ANO_CCA_Adversary.toSPR_CCA`. The hash budgets of these bounds are raised by the two
+hash queries of each self-answered decapsulation. -/
 theorem romKEM_ANO_CCA_Advantage_le {δ : ℝ≥0∞}
     (hδ : (KPKE.asExplicitCoins params ring encoding prims).deltaCorrect δ)
     (adv : (romKEM params ring encoding prims).ANO_CCA_Adversary) {qH₁ qD₁ qH₂ qD₂ : ℕ}
