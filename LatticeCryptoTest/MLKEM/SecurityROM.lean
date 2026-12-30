@@ -11,7 +11,7 @@ public import LatticeCrypto.MLKEM.Security
 # Tests for the IND-CCA bound of the random-oracle model of ML-KEM
 
 These tests check that `MLKEM.romKEM_IND_CCA_Advantage_le` is usable through an ordinary import
-of `LatticeCrypto.MLKEM.Security`: a module that sees only the public scope can prove the query
+of `LatticeCrypto.MLKEM.Security`. A module that sees only the public scope can prove the query
 budget `FujisakiOkamoto.singleRO_IND_CCA_MakesAtMostQueries` of an adversary it defines, and
 apply the bound to it.
 -/

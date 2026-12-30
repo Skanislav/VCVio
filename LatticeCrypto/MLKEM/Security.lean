@@ -17,16 +17,16 @@ public import VCVio.CryptoFoundations.FujisakiOkamoto.OWToIND
 ML-KEM (FIPS 203) is the implicit-rejection Fujisaki–Okamoto transform FO⊥̸_m of K-PKE: the
 encryption coins and the shared key are `(K, r) = G(m ‖ H(ek))`, and a rejected ciphertext `c` is
 answered with `J(z ‖ c)`. This file presents ML-KEM as `romKEM`, the single-random-oracle FO
-transform `FujisakiOkamoto.singleRO` of `KPKE.asExplicitCoins`, with `G` a random oracle on
-`(H(ek), m)`, `H` the concrete `encapsulationKeyHash`, and `J` the PRF `prfJ`, and bounds its
-IND-CCA advantage.
+transform `FujisakiOkamoto.singleRO` of `KPKE.asExplicitCoins`, and bounds its IND-CCA advantage.
+In this scheme, `G` is a random oracle on `(H(ek), m)`, `H` is the concrete
+`encapsulationKeyHash`, and `J` is the PRF `prfJ`.
 
 ## Relation to `MLKEM.asKEMScheme`
 
 `romKEM` runs against an oracle for `G`; `MLKEM.asKEMScheme` calls the primitive `gEncaps`. The
 bridge lemmas `simulateQ_romKEM_keygen`, `simulateQ_romKEM_encaps` and `simulateQ_romKEM_decaps`
-show that answering `G` with a fixed table `g` (`romTableImpl g`) turns key generation,
-encapsulation and decapsulation of `romKEM` into those of `asKEMScheme` at `primsWithG prims g`,
+answer `G` with a fixed table `g` (`romTableImpl g`). They show that key generation, encapsulation
+and decapsulation of `romKEM` then become those of `asKEMScheme` at `primsWithG prims g`. This is
 the primitive bundle whose `gEncaps` reads `g`. Decapsulation keys correspond along
 `romDecapsKey`, which recomputes the stored hash `H(ek)`.
 
@@ -56,7 +56,7 @@ The bound is about `romKEM`, not about the standard with its concrete primitives
   oracle, while key generation still derives `(ρ, σ)` with the concrete function `prims.gKeygen`;
 * `J` is SHAKE256 in FIPS 203; here it is assumed to be a PRF (`prfJ`);
 * the seeded Module-LWE problems `mlkemMLWEKeysSeeded` and `mlkemMLWEEncSeeded`, and the
-  seed-expansion problems `keygenExpansion` and `encExpansion`, are assumed hard; nothing here
+  seed-expansion problems `keygenExpansion` and `encExpansion`, are assumed hard. Nothing here
   relates them to the uniform-matrix Module-LWE problems or to properties of SHAKE;
 * `romPrfReduction` draws the tables `Message → Coins` and `Message → SharedSecret` of the two
   hash oracles in full before it runs the adversary. Each table has `2²⁵⁶` entries, so the
@@ -68,12 +68,12 @@ The bound is about `romKEM`, not about the standard with its concrete primitives
 * The results are in the classical random oracle model. An adversary with quantum
   (superposition) access to `G` is not covered.
 * The scheme is FIPS 203 ML-KEM, not round-3 Kyber. Round-3 Kyber first replaces the message by
-  `H′(μ)` and derives the key as `H(K̄, H′(c))`; romKEM does neither, so the nested-random-oracle
-  barrier that the anonymity paper describes for that variant (Section L, Fig. 19) does not arise
-  here.
-* IND-CCA does not imply anonymity, ciphertext collision-freeness or robustness, and none of these
-  is proved here. romKEM is not robust in the rejection sense: decapsulation of an invalid
-  ciphertext returns `J(z ‖ c)` rather than a rejection symbol.
+  `H′(μ)` and derives the key as `H(K̄, H′(c))`. The scheme `romKEM` does neither. Therefore the
+  nested-random-oracle barrier that the anonymity paper describes for that variant (Section L,
+  Fig. 19) does not arise here.
+* IND-CCA does not imply anonymity, ciphertext collision-freeness or robustness. None of these
+  is proved here. The scheme `romKEM` is not robust in the rejection sense: decapsulation of an
+  invalid ciphertext returns `J(z ‖ c)` rather than a rejection symbol.
 
 ## References
 
@@ -136,8 +136,8 @@ private theorem encapsulationKeyHash_primsWithG (g : PublicKeyHash × Message �
 variable [DecidableEq encoding.EncodedU] [DecidableEq encoding.EncodedV]
 
 /-- **ML-KEM in the random oracle model.** The single-RO Fujisaki–Okamoto transform of K-PKE
-with implicit rejection: the random oracle `G` maps `(H(ek), m)` to the coins and the shared key,
-`H` is `encapsulationKeyHash`, and rejected ciphertexts are answered by the PRF `prfJ`. -/
+with implicit rejection. The random oracle `G` maps `(H(ek), m)` to the coins and the shared key,
+and `H` is `encapsulationKeyHash`. The PRF `prfJ` answers rejected ciphertexts. -/
 noncomputable abbrev romKEM :=
   FujisakiOkamoto.singleRO (KPKE.asExplicitCoins params ring encoding prims)
     (encapsulationKeyHash encoding prims)
@@ -302,14 +302,19 @@ theorem card_message : (Fintype.card Message : ℝ≥0∞) = 2 ^ 256 := by
 variable [DecidableEq encoding.EncodedU] [DecidableEq encoding.EncodedV]
 variable {params ring encoding prims}
 
-/-- **IND-CCA security of ML-KEM in the random oracle model.** If K-PKE is `δ`-correct and the
-adversary makes at most `qH₁`, `qH₂` random-oracle and `qD₁`, `qD₂` decapsulation queries before
-and after the challenge, then its IND-CCA advantage against `romKEM` is at most the composed FO
-bound at the doubled hash budgets `2 * qH₁`, `2 * qH₂`, with the OW-CPA advantage replaced by
-`2⁻²⁵⁶` plus the one-time IND-CPA bound of the seed-expanded K-PKE. Every advantage on the right
-is that of a named reduction of `adv`: `romPrfReduction` against `prfJ`, `romKeysReduction` and
-`romEncReduction` against the seeded Module-LWE problems, and `romKeygenExpansionReduction` and
-`romEncExpansionReduction` against the seed-expansion problems. -/
+/-- **IND-CCA security of ML-KEM in the random oracle model.** Suppose that K-PKE is `δ`-correct.
+Suppose also that the adversary makes at most `qH₁` random-oracle and `qD₁` decapsulation queries
+before the challenge, and at most `qH₂` and `qD₂` after it. Then its IND-CCA advantage against
+`romKEM` is at most the composed FO bound at the doubled hash budgets `2 * qH₁`, `2 * qH₂`, with
+one replacement. The bound has `2⁻²⁵⁶` plus the one-time IND-CPA bound of the seed-expanded K-PKE
+in place of the OW-CPA advantage.
+
+Every advantage on the right is that of a named reduction of `adv`:
+
+* `romPrfReduction` against `prfJ`;
+* `romKeysReduction` and `romEncReduction` against the seeded Module-LWE problems;
+* `romKeygenExpansionReduction` and `romEncExpansionReduction` against the seed-expansion
+  problems. -/
 theorem romKEM_IND_CCA_Advantage_le {δ : ℝ≥0∞}
     (hδ : (KPKE.asExplicitCoins params ring encoding prims).deltaCorrect δ)
     (adv : (romKEM params ring encoding prims).IND_CCA_Adversary) {qH₁ qD₁ qH₂ qD₂ : ℕ}

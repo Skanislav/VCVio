@@ -161,10 +161,10 @@ The concrete FIPS implementation supplies `MLDSA.Concrete.concreteNTTRingOps`.
   decomposition.
 - `LatticeCrypto/MLKEM/KEM.lean`: top-level checked KEM interface.
 - `LatticeCrypto/MLKEM/Security.lean`: `romKEM`, ML-KEM as the single-random-oracle
-  Fujisaki–Okamoto transform of K-PKE with implicit rejection, its relation to `asKEMScheme`
-  under a fixed table for `G` (`romTableImpl`, `primsWithG`), and its IND-CCA bound
-  `romKEM_IND_CCA_Advantage_le` with the named reductions `romPrfReduction`, `romIndCpaReduction`,
-  `romKeysReduction`, `romEncReduction`, `romKeygenExpansionReduction` and
+  Fujisaki–Okamoto transform of K-PKE with implicit rejection, and its relation to `asKEMScheme`
+  under a fixed table for `G` (`romTableImpl`, `primsWithG`). The file also proves the IND-CCA
+  bound `romKEM_IND_CCA_Advantage_le` with the named reductions `romPrfReduction`,
+  `romIndCpaReduction`, `romKeysReduction`, `romEncReduction`, `romKeygenExpansionReduction` and
   `romEncExpansionReduction`. `mlkem512_IND_CCA_Advantage_le`, `…768` and `…1024` instantiate it
   from the unproved premise `KPKE.CoefficientFailureBound`.
 - `LatticeCrypto/MLKEM/SecurityMLWE.lean`: the decisional Module-LWE problems of K-PKE with CBD
